@@ -240,8 +240,8 @@ void Communication::run()
 		// 3.2 "谁写谁清"：PLC 握手完成后把本机写的信号清掉
 		if (m_autoClearCommands)
 		{
-			if (sig.cam1Done == kCamOk)     cmd.cam1Start = 0.0f;   // 相机1完成 -> 清启动信号
-			if (sig.cam2Done == kCamOk)     cmd.cam2Start = 0.0f;   // 相机2完成 -> 清启动信号
+			if (qAbs(sig.cam1Done- kCamOk)<0.01f)     cmd.cam1Start = 0.0f;   // 相机1完成 -> 清启动信号
+			if (qAbs(sig.cam2Done- kCamOk)<0.01f)     cmd.cam2Start = 0.0f;   // 相机2完成 -> 清启动信号
 			if (sig.cam1Trigger == 0.0f)    cmd.cam1Result = 0.0f;  // 触发归零 -> 清上次结果
 			if (sig.cam2Trigger == 0.0f)    cmd.cam2Result = 0.0f;
 		}

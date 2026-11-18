@@ -309,7 +309,7 @@ PolePieceMeasureWin::PolePieceMeasureWin(QWidget *parent)
          double dist) {
              if (!std::isnan(dist)) {
                  ui->openGLWidget_Result->setPickSphereSize(false, 0.001);
-                 RecordData(QStringLiteral("A两点距离为: %1 mm").arg(dist));
+                 RecordData(QStringLiteral("A两点距离为: %1 um").arg(dist*1000));
              }
          });
      // 设置hgHMI_PCLViewerWidget_B的点拾取回调
@@ -335,7 +335,7 @@ PolePieceMeasureWin::PolePieceMeasureWin(QWidget *parent)
          double dist) {
              if (!std::isnan(dist)) {
                  ui->openGLWidget_Result_B->setPickSphereSize(false, 0.001);
-                 RecordData(QStringLiteral("B两点距离为: %1 mm").arg(dist));
+                 RecordData(QStringLiteral("B两点距离为: %1 um").arg(dist*1000));
              }
          }); 
      // 设置状态栏样式
@@ -556,7 +556,6 @@ void PolePieceMeasureWin::new_A_updateTable()
         QMessageBox::warning(this, QStringLiteral("warning"),QStringLiteral( "未检出任何槽"));
         return;
     }
-    InitLineChartShow();
     num_measure_A++;
     //原始
     //depth_data1.append(QPointF(num_measure_A, QString::number(1.000 * Calucate_Width_Depth.m_mean_depth, 'f', 4).toFloat()));
@@ -801,7 +800,6 @@ void  PolePieceMeasureWin::new_B_updateTable()//更新表格显示
         QMessageBox::warning(this, QStringLiteral("warning"), QStringLiteral("未检出任何槽"));
         return;
     }
-    InitLineChartShow();
     num_measure_B++;
     depth_data1_B.append(QPointF(num_measure_B, QString::number(1.000 * Calucate_Width_Depth_B.m_mean_depth, 'f', 4).toFloat()));
     depth_data1_B_min.append(QPointF(num_measure_B, QString::number(1.000 * Calucate_Width_Depth_B.m_min_depth, 'f', 4).toFloat()));
@@ -1800,15 +1798,15 @@ PolePieceMeasureWin::~PolePieceMeasureWin()
 void PolePieceMeasureWin::exportToCSV()
 {
     QString fileName = QFileDialog::getSaveFileName(this,
-        tr("保存CSV文件"),
+        QStringLiteral("保存CSV文件"),
         "export.csv",
-        tr("CSV Files (*.csv)"));
+        QStringLiteral("CSV Files (*.csv)"));
 
     if (fileName.isEmpty()) return;
 
     QFile file(fileName);
     if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) {
-        QMessageBox::critical(this, tr("错误"), tr("无法创建文件"));
+        QMessageBox::critical(this, QStringLiteral("错误"), QStringLiteral("无法创建文件"));
         return;
     }
 
@@ -1842,7 +1840,7 @@ void PolePieceMeasureWin::exportToCSV()
     }
 
     file.close();
-    QMessageBox::information(this, tr("成功"), tr("导出成功！可用Excel打开"));
+    QMessageBox::information(this, QStringLiteral("成功"), QStringLiteral("导出成功！可用Excel打开"));
 }
 
 #pragma region Socket客户端通信
@@ -1929,11 +1927,64 @@ void PolePieceMeasureWin::onSocketReadyRead()//接收socket服务器消息
     {
         return;
     }
+      //Communication::setPublishCommands(const PlcCommands & cmd)
+	   Communication::PlcCommands cmd  ;
+
+
+    if (_callOneTimes->class_A_B.State_A==CallOneTimes::SYS_RESULT_FEEDBACK&&QString::fromLocal8Bit(recvData)== 
+        QStringLiteral("3D1,ACKNOWLEDGE,%1,OK\r\n").arg(_callOneTimes->class_A_B.Result_A.Number_CameraCaptures))
+    {
+        _callOneTimes->class_A_B.State_A = CallOneTimes::SYS_EMPTY;//SYS_EMPTY
+         RecordData(QStringLiteral("发送检测结果A成功"));
+
+    }
+    if (_callOneTimes->class_A_B.State_B==CallOneTimes::SYS_RESULT_FEEDBACK &&QString::fromLocal8Bit(recvData)==
+        QStringLiteral("3D2,ACKNOWLEDGE,%1,OK\r\n").arg(_callOneTimes->class_A_B.Result_B.Number_CameraCaptures))
+    {
+        _callOneTimes->class_A_B.State_B = CallOneTimes::SYS_EMPTY;//SYS_EMPTY 
+       // on_btnStartCollectPoint_clicked();
+        RecordData(QStringLiteral("发送检测结果B成功"));
+
+    }
+    if (_callOneTimes->class_A_B.State_A==CallOneTimes::SYS_GRAB_SEND&&QString::fromLocal8Bit(recvData)== 
+        QStringLiteral("3D1,ACKNOWLEDGE,%1,OK\r\n").arg(_callOneTimes->class_A_B.Result_A.Number_CameraCaptures))
+    {
+       // on_btnStartCollectPoint_clicked();
+        cmd.cam1Start = 10.0; 
+        _callOneTimes->class_A_B.State_A = CallOneTimes::SYS_EMPTY;//SYS_EMPTY
+        RecordData(QStringLiteral("接收开始采集反馈A成功"));
+    }
+    if (_callOneTimes->class_A_B.State_A==CallOneTimes::SYS_GRAB_SEND&&QString::fromLocal8Bit(recvData)== 
+        QStringLiteral("3D1,ACKNOWLEDGE,%1,ERR\r\n").arg(_callOneTimes->class_A_B.Result_A.Number_CameraCaptures))
+    {
+       // on_btnStartCollectPoint_clicked();
+        cmd.cam1Start = 0.0; 
+        _callOneTimes->class_A_B.State_A = CallOneTimes::SYS_EMPTY;//SYS_EMPTY
+        RecordData(QStringLiteral("接收开始采集反馈A成功"));
+    }
+    QThread::msleep(10);
+    if (_callOneTimes->class_A_B.State_B == CallOneTimes::SYS_GRAB_SEND && QString::fromLocal8Bit(recvData)== 
+        QStringLiteral("3D2,ACKNOWLEDGE,%1,OK\r\n").arg(_callOneTimes->class_A_B.Result_B.Number_CameraCaptures))
+    {
+       // on_btnStartCollectPoint_B_clicked();
+        cmd.cam2Start = 10.0; 
+        _callOneTimes->class_A_B.State_B = CallOneTimes::SYS_EMPTY;//SYS_EMPTY
+        RecordData(QStringLiteral("接收开始采集反馈B成功"));
+
+    }
+    if (_callOneTimes->class_A_B.State_B == CallOneTimes::SYS_GRAB_SEND && QString::fromLocal8Bit(recvData)== 
+        QStringLiteral("3D2,ACKNOWLEDGE,%1,ERR\r\n").arg(_callOneTimes->class_A_B.Result_B.Number_CameraCaptures))
+    {
+       // on_btnStartCollectPoint_B_clicked();
+        cmd.cam2Start = 0.0; 
+        _callOneTimes->class_A_B.State_B = CallOneTimes::SYS_EMPTY;//SYS_EMPTY
+        RecordData(QStringLiteral("接收开始采集反馈B成功")); 
+    }
     RecordData(QStringLiteral("接收Socket服务器消息：%1").arg(QString::fromLocal8Bit(recvData)));
 }
 
 bool PolePieceMeasureWin::writeSocketServerData(const QByteArray& data)//给socket服务器写入数据
-{
+{ 
     if (socketClient == nullptr || socketClient->state() != QAbstractSocket::ConnectedState)
     {
         RecordData(QStringLiteral("Socket未连接服务器，写入数据失败"), 2);
@@ -1954,6 +2005,7 @@ void PolePieceMeasureWin::onSocketDisconnected()//socket与服务器断开连接
     if (CommunicateUi != nullptr)
     {
         CommunicateUi->labelHMIConnectState->setText(QStringLiteral("unconnected"));
+		labelledHMI->setLedOn(false);
     }
     startSocketReconnect();
 }

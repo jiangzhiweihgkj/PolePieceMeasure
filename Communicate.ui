@@ -7,7 +7,7 @@
     <x>0</x>
     <y>0</y>
     <width>1329</width>
-    <height>733</height>
+    <height>820</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -187,21 +187,6 @@ QScrollBar::sub-line:vertical {
 </string>
   </property>
   <layout class="QGridLayout" name="gridLayout_6">
-   <property name="spacing">
-    <number>12</number>
-   </property>
-   <property name="leftMargin">
-    <number>14</number>
-   </property>
-   <property name="topMargin">
-    <number>14</number>
-   </property>
-   <property name="rightMargin">
-    <number>14</number>
-   </property>
-   <property name="bottomMargin">
-    <number>14</number>
-   </property>
    <item row="0" column="0">
     <widget class="QGroupBox" name="groupBox_8">
      <property name="sizePolicy">
@@ -222,370 +207,745 @@ QScrollBar::sub-line:vertical {
       </property>
       <item row="0" column="0">
        <widget class="QLabel" name="label_29">
-        <property name="minimumSize"><size><width>0</width><height>36</height></size></property>
-        <property name="text"><string>相机1触发信号</string></property>
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>36</height>
+         </size>
+        </property>
+        <property name="text">
+         <string>相机1触发信号</string>
+        </property>
        </widget>
       </item>
       <item row="0" column="1">
        <widget class="QLineEdit" name="editReadRegisterValue1">
-        <property name="minimumSize"><size><width>0</width><height>36</height></size></property>
-        <property name="text"><string>D2300(REAL)</string></property>
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>36</height>
+         </size>
+        </property>
+        <property name="text">
+         <string>D2300(REAL)</string>
+        </property>
        </widget>
       </item>
       <item row="0" column="2">
        <widget class="QLabel" name="label_39">
-        <property name="minimumSize"><size><width>0</width><height>36</height></size></property>
-        <property name="text"><string>心跳信号</string></property>
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>36</height>
+         </size>
+        </property>
+        <property name="text">
+         <string>心跳信号</string>
+        </property>
        </widget>
       </item>
       <item row="0" column="3">
        <widget class="QLineEdit" name="editReadRegisterValue9">
-        <property name="minimumSize"><size><width>0</width><height>36</height></size></property>
-        <property name="text"><string>D2312(REAL)</string></property>
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>36</height>
+         </size>
+        </property>
+        <property name="text">
+         <string>D2312(REAL)</string>
+        </property>
        </widget>
       </item>
       <item row="0" column="4">
        <widget class="QLabel" name="label_63">
-        <property name="minimumSize"><size><width>0</width><height>36</height></size></property>
-        <property name="text"><string>平均宽度42</string></property>
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>36</height>
+         </size>
+        </property>
+        <property name="text">
+         <string>平均宽度42</string>
+        </property>
        </widget>
       </item>
       <item row="0" column="5">
        <widget class="QLineEdit" name="editReadRegisterValue17">
-        <property name="minimumSize"><size><width>0</width><height>36</height></size></property>
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>36</height>
+         </size>
+        </property>
        </widget>
       </item>
-
       <item row="1" column="0">
        <widget class="QLabel" name="label_28">
-        <property name="minimumSize"><size><width>0</width><height>36</height></size></property>
-        <property name="text"><string>相机2触发信号</string></property>
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>36</height>
+         </size>
+        </property>
+        <property name="text">
+         <string>相机2触发信号</string>
+        </property>
        </widget>
       </item>
       <item row="1" column="1">
        <widget class="QLineEdit" name="editReadRegisterValue2">
-        <property name="minimumSize"><size><width>0</width><height>36</height></size></property>
-        <property name="text"><string>D2302(REAL)</string></property>
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>36</height>
+         </size>
+        </property>
+        <property name="text">
+         <string>D2302(REAL)</string>
+        </property>
        </widget>
       </item>
       <item row="1" column="2">
        <widget class="QLabel" name="label_40">
-        <property name="minimumSize"><size><width>0</width><height>36</height></size></property>
-        <property name="text"><string>相机1启动信号</string></property>
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>36</height>
+         </size>
+        </property>
+        <property name="text">
+         <string>相机1启动信号</string>
+        </property>
        </widget>
       </item>
       <item row="1" column="3">
        <widget class="QLineEdit" name="editReadRegisterValue10">
-        <property name="minimumSize"><size><width>0</width><height>36</height></size></property>
-        <property name="text"><string>D2314(REAL)</string></property>
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>36</height>
+         </size>
+        </property>
+        <property name="text">
+         <string>D2314(REAL)</string>
+        </property>
        </widget>
       </item>
       <item row="1" column="4">
        <widget class="QLabel" name="label_64">
-        <property name="minimumSize"><size><width>0</width><height>36</height></size></property>
-        <property name="text"><string>深度结果43</string></property>
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>36</height>
+         </size>
+        </property>
+        <property name="text">
+         <string>深度结果43</string>
+        </property>
        </widget>
       </item>
       <item row="1" column="5">
        <widget class="QLineEdit" name="editReadRegisterValue18">
-        <property name="minimumSize"><size><width>0</width><height>36</height></size></property>
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>36</height>
+         </size>
+        </property>
        </widget>
       </item>
-
       <item row="2" column="0">
        <widget class="QLabel" name="label_33">
-        <property name="minimumSize"><size><width>0</width><height>36</height></size></property>
-        <property name="text"><string>相机1完成信号</string></property>
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>36</height>
+         </size>
+        </property>
+        <property name="text">
+         <string>相机1完成信号</string>
+        </property>
        </widget>
       </item>
       <item row="2" column="1">
        <widget class="QLineEdit" name="editReadRegisterValue3">
-        <property name="minimumSize"><size><width>0</width><height>36</height></size></property>
-        <property name="text"><string>D2304(REAL)</string></property>
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>36</height>
+         </size>
+        </property>
+        <property name="text">
+         <string>D2304(REAL)</string>
+        </property>
        </widget>
       </item>
       <item row="2" column="2">
        <widget class="QLabel" name="label_41">
-        <property name="minimumSize"><size><width>0</width><height>36</height></size></property>
-        <property name="text"><string>相机1结果信号</string></property>
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>36</height>
+         </size>
+        </property>
+        <property name="text">
+         <string>相机1结果信号</string>
+        </property>
        </widget>
       </item>
       <item row="2" column="3">
        <widget class="QLineEdit" name="editReadRegisterValue11">
-        <property name="minimumSize"><size><width>0</width><height>36</height></size></property>
-        <property name="text"><string>D2316(REAL)</string></property>
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>36</height>
+         </size>
+        </property>
+        <property name="text">
+         <string>D2316(REAL)</string>
+        </property>
        </widget>
       </item>
       <item row="2" column="4">
        <widget class="QLabel" name="label_67">
-        <property name="minimumSize"><size><width>0</width><height>36</height></size></property>
-        <property name="text"><string>宽度结果44</string></property>
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>36</height>
+         </size>
+        </property>
+        <property name="text">
+         <string>宽度结果44</string>
+        </property>
        </widget>
       </item>
       <item row="2" column="5">
        <widget class="QLineEdit" name="editReadRegisterValue19">
-        <property name="minimumSize"><size><width>0</width><height>36</height></size></property>
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>36</height>
+         </size>
+        </property>
        </widget>
       </item>
-
       <item row="3" column="0">
        <widget class="QLabel" name="label_34">
-        <property name="minimumSize"><size><width>0</width><height>36</height></size></property>
-        <property name="text"><string>相机2完成信号</string></property>
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>36</height>
+         </size>
+        </property>
+        <property name="text">
+         <string>相机2完成信号</string>
+        </property>
        </widget>
       </item>
       <item row="3" column="1">
        <widget class="QLineEdit" name="editReadRegisterValue4">
-        <property name="minimumSize"><size><width>0</width><height>36</height></size></property>
-        <property name="text"><string>D2306(REAL)</string></property>
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>36</height>
+         </size>
+        </property>
+        <property name="text">
+         <string>D2306(REAL)</string>
+        </property>
        </widget>
       </item>
       <item row="3" column="2">
        <widget class="QLabel" name="label_42">
-        <property name="minimumSize"><size><width>0</width><height>36</height></size></property>
-        <property name="text"><string>相机2启动信号</string></property>
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>36</height>
+         </size>
+        </property>
+        <property name="text">
+         <string>相机2启动信号</string>
+        </property>
        </widget>
       </item>
       <item row="3" column="3">
        <widget class="QLineEdit" name="editReadRegisterValue12">
-        <property name="minimumSize"><size><width>0</width><height>36</height></size></property>
-        <property name="text"><string>D2318(REAL)</string></property>
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>36</height>
+         </size>
+        </property>
+        <property name="text">
+         <string>D2318(REAL)</string>
+        </property>
        </widget>
       </item>
       <item row="3" column="4">
        <widget class="QLabel" name="label_66">
-        <property name="minimumSize"><size><width>0</width><height>36</height></size></property>
-        <property name="text"><string>备用45</string></property>
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>36</height>
+         </size>
+        </property>
+        <property name="text">
+         <string>备用45</string>
+        </property>
        </widget>
       </item>
       <item row="3" column="5">
        <widget class="QLineEdit" name="editReadRegisterValue20">
-        <property name="minimumSize"><size><width>0</width><height>36</height></size></property>
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>36</height>
+         </size>
+        </property>
        </widget>
       </item>
-
       <item row="4" column="0">
        <widget class="QLabel" name="label_35">
-        <property name="minimumSize"><size><width>0</width><height>36</height></size></property>
-        <property name="text"><string>产品型号</string></property>
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>36</height>
+         </size>
+        </property>
+        <property name="text">
+         <string>产品型号</string>
+        </property>
        </widget>
       </item>
       <item row="4" column="1">
        <widget class="QLineEdit" name="editReadRegisterValue5">
-        <property name="minimumSize"><size><width>0</width><height>36</height></size></property>
-        <property name="text"><string>D10000(String）</string></property>
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>36</height>
+         </size>
+        </property>
+        <property name="text">
+         <string>D10000(String）</string>
+        </property>
        </widget>
       </item>
       <item row="4" column="2">
        <widget class="QLabel" name="label_43">
-        <property name="minimumSize"><size><width>0</width><height>36</height></size></property>
-        <property name="text"><string>相机2启动信号</string></property>
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>36</height>
+         </size>
+        </property>
+        <property name="text">
+         <string>相机2启动信号</string>
+        </property>
        </widget>
       </item>
       <item row="4" column="3">
        <widget class="QLineEdit" name="editReadRegisterValue13">
-        <property name="minimumSize"><size><width>0</width><height>36</height></size></property>
-        <property name="text"><string>D2318(REAL)</string></property>
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>36</height>
+         </size>
+        </property>
+        <property name="text">
+         <string>D2318(REAL)</string>
+        </property>
        </widget>
       </item>
       <item row="4" column="4">
        <widget class="QLabel" name="label_65">
-        <property name="minimumSize"><size><width>0</width><height>36</height></size></property>
-        <property name="text"><string>备用46</string></property>
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>36</height>
+         </size>
+        </property>
+        <property name="text">
+         <string>备用46</string>
+        </property>
        </widget>
       </item>
       <item row="4" column="5">
        <widget class="QLineEdit" name="editReadRegisterValue21">
-        <property name="minimumSize"><size><width>0</width><height>36</height></size></property>
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>36</height>
+         </size>
+        </property>
        </widget>
       </item>
-
       <item row="5" column="0">
        <widget class="QLabel" name="label_36">
-        <property name="minimumSize"><size><width>0</width><height>36</height></size></property>
-        <property name="text"><string>缓存位1实时编码值</string></property>
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>36</height>
+         </size>
+        </property>
+        <property name="text">
+         <string>缓存位1实时编码值</string>
+        </property>
        </widget>
       </item>
       <item row="5" column="1">
        <widget class="QLineEdit" name="editReadRegisterValue6">
-        <property name="minimumSize"><size><width>0</width><height>36</height></size></property>
-        <property name="text"><string>D2330(REAL)</string></property>
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>36</height>
+         </size>
+        </property>
+        <property name="text">
+         <string>D2330(REAL)</string>
+        </property>
        </widget>
       </item>
       <item row="5" column="2">
        <widget class="QLabel" name="label_44">
-        <property name="minimumSize"><size><width>0</width><height>36</height></size></property>
-        <property name="text"><string>相机2结果信号</string></property>
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>36</height>
+         </size>
+        </property>
+        <property name="text">
+         <string>相机2结果信号</string>
+        </property>
        </widget>
       </item>
       <item row="5" column="3">
        <widget class="QLineEdit" name="editReadRegisterValue14">
-        <property name="minimumSize"><size><width>0</width><height>36</height></size></property>
-        <property name="text"><string>D2320(REAL)</string></property>
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>36</height>
+         </size>
+        </property>
+        <property name="text">
+         <string>D2320(REAL)</string>
+        </property>
        </widget>
       </item>
       <item row="5" column="4">
        <widget class="QLabel" name="label_68">
-        <property name="minimumSize"><size><width>0</width><height>36</height></size></property>
-        <property name="text"><string>备用47</string></property>
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>36</height>
+         </size>
+        </property>
+        <property name="text">
+         <string>备用47</string>
+        </property>
        </widget>
       </item>
       <item row="5" column="5">
        <widget class="QLineEdit" name="editReadRegisterValue22">
-        <property name="minimumSize"><size><width>0</width><height>36</height></size></property>
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>36</height>
+         </size>
+        </property>
        </widget>
       </item>
-
       <item row="6" column="0">
        <widget class="QLabel" name="label_37">
-        <property name="minimumSize"><size><width>0</width><height>36</height></size></property>
-        <property name="text"><string>缓存位2实时编码值</string></property>
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>36</height>
+         </size>
+        </property>
+        <property name="text">
+         <string>缓存位2实时编码值</string>
+        </property>
        </widget>
       </item>
       <item row="6" column="1">
        <widget class="QLineEdit" name="editReadRegisterValue7">
-        <property name="minimumSize"><size><width>0</width><height>36</height></size></property>
-        <property name="text"><string>D2332(REAL)</string></property>
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>36</height>
+         </size>
+        </property>
+        <property name="text">
+         <string>D2332(REAL)</string>
+        </property>
        </widget>
       </item>
       <item row="6" column="2">
        <widget class="QLabel" name="label_45">
-        <property name="minimumSize"><size><width>0</width><height>36</height></size></property>
-        <property name="text"><string>最大宽度40</string></property>
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>36</height>
+         </size>
+        </property>
+        <property name="text">
+         <string>最大宽度40</string>
+        </property>
        </widget>
       </item>
       <item row="6" column="3">
        <widget class="QLineEdit" name="editReadRegisterValue15">
-        <property name="minimumSize"><size><width>0</width><height>36</height></size></property>
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>36</height>
+         </size>
+        </property>
        </widget>
       </item>
       <item row="6" column="4">
        <widget class="QLabel" name="label_69">
-        <property name="minimumSize"><size><width>0</width><height>36</height></size></property>
-        <property name="text"><string>备用48</string></property>
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>36</height>
+         </size>
+        </property>
+        <property name="text">
+         <string>备用48</string>
+        </property>
        </widget>
       </item>
       <item row="6" column="5">
        <widget class="QLineEdit" name="editReadRegisterValue23">
-        <property name="minimumSize"><size><width>0</width><height>36</height></size></property>
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>36</height>
+         </size>
+        </property>
        </widget>
       </item>
-
       <item row="7" column="0">
        <widget class="QLabel" name="label_38">
-        <property name="minimumSize"><size><width>0</width><height>36</height></size></property>
-        <property name="text"><string>扫描角度33</string></property>
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>36</height>
+         </size>
+        </property>
+        <property name="text">
+         <string>扫描角度33</string>
+        </property>
        </widget>
       </item>
       <item row="7" column="1">
        <widget class="QLineEdit" name="editReadRegisterValue8">
-        <property name="minimumSize"><size><width>0</width><height>36</height></size></property>
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>36</height>
+         </size>
+        </property>
        </widget>
       </item>
       <item row="7" column="2">
        <widget class="QLabel" name="label_46">
-        <property name="minimumSize"><size><width>0</width><height>36</height></size></property>
-        <property name="text"><string>最小宽度41</string></property>
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>36</height>
+         </size>
+        </property>
+        <property name="text">
+         <string>最小宽度41</string>
+        </property>
        </widget>
       </item>
       <item row="7" column="3">
        <widget class="QLineEdit" name="editReadRegisterValue16">
-        <property name="minimumSize"><size><width>0</width><height>36</height></size></property>
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>36</height>
+         </size>
+        </property>
        </widget>
       </item>
       <item row="7" column="4">
        <widget class="QLabel" name="label_70">
-        <property name="minimumSize"><size><width>0</width><height>36</height></size></property>
-        <property name="text"><string>备用49</string></property>
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>36</height>
+         </size>
+        </property>
+        <property name="text">
+         <string>备用49</string>
+        </property>
        </widget>
       </item>
       <item row="7" column="5">
        <widget class="QLineEdit" name="editReadRegisterValue24">
-        <property name="minimumSize"><size><width>0</width><height>36</height></size></property>
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>36</height>
+         </size>
+        </property>
        </widget>
       </item>
-
-      <!-- 写入行 -->
       <item row="8" column="0">
        <widget class="QPushButton" name="btnWriteReister">
-        <property name="minimumSize"><size><width>0</width><height>40</height></size></property>
-        <property name="text"><string>写 入</string></property>
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>46</height>
+         </size>
+        </property>
+        <property name="text">
+         <string>写 入</string>
+        </property>
        </widget>
       </item>
       <item row="8" column="2">
        <widget class="QLabel" name="label_12">
-        <property name="minimumSize"><size><width>0</width><height>36</height></size></property>
-        <property name="text"><string>写地址</string></property>
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>36</height>
+         </size>
+        </property>
+        <property name="text">
+         <string>写地址</string>
+        </property>
        </widget>
       </item>
       <item row="8" column="3">
        <widget class="QLineEdit" name="editWriteAdress">
-        <property name="minimumSize"><size><width>0</width><height>36</height></size></property>
-        <property name="text"><string>0</string></property>
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>36</height>
+         </size>
+        </property>
+        <property name="text">
+         <string>0</string>
+        </property>
        </widget>
       </item>
       <item row="8" column="4">
        <widget class="QLabel" name="label_13">
-        <property name="minimumSize"><size><width>96</width><height>36</height></size></property>
-        <property name="text"><string>写入值</string></property>
+        <property name="minimumSize">
+         <size>
+          <width>96</width>
+          <height>36</height>
+         </size>
+        </property>
+        <property name="text">
+         <string>写入值</string>
+        </property>
        </widget>
       </item>
       <item row="8" column="5">
        <widget class="QLineEdit" name="editWriteValue">
-        <property name="minimumSize"><size><width>0</width><height>36</height></size></property>
-        <property name="text"><string>0</string></property>
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>36</height>
+         </size>
+        </property>
+        <property name="text">
+         <string>0</string>
+        </property>
        </widget>
       </item>
-
-      <!-- 读取行 -->
       <item row="9" column="0">
        <widget class="QPushButton" name="btnReadReister">
-        <property name="minimumSize"><size><width>0</width><height>40</height></size></property>
-        <property name="text"><string>读 取</string></property>
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>46</height>
+         </size>
+        </property>
+        <property name="text">
+         <string>读 取</string>
+        </property>
        </widget>
       </item>
       <item row="9" column="2">
        <widget class="QLabel" name="label_14">
-        <property name="minimumSize"><size><width>0</width><height>36</height></size></property>
-        <property name="text"><string>读地址</string></property>
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>36</height>
+         </size>
+        </property>
+        <property name="text">
+         <string>读地址</string>
+        </property>
        </widget>
       </item>
       <item row="9" column="3">
        <widget class="QLineEdit" name="editReadAdress">
-        <property name="minimumSize"><size><width>0</width><height>36</height></size></property>
-        <property name="text"><string>0</string></property>
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>36</height>
+         </size>
+        </property>
+        <property name="text">
+         <string>0</string>
+        </property>
        </widget>
       </item>
       <item row="9" column="4">
        <widget class="QLabel" name="label_15">
-        <property name="minimumSize"><size><width>96</width><height>36</height></size></property>
-        <property name="text"><string>读取值</string></property>
+        <property name="minimumSize">
+         <size>
+          <width>96</width>
+          <height>36</height>
+         </size>
+        </property>
+        <property name="text">
+         <string>读取值</string>
+        </property>
        </widget>
       </item>
       <item row="9" column="5">
        <widget class="QLineEdit" name="editReadValue">
-        <property name="minimumSize"><size><width>0</width><height>36</height></size></property>
-        <property name="text"><string>0</string></property>
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>36</height>
+         </size>
+        </property>
+        <property name="text">
+         <string>0</string>
+        </property>
        </widget>
       </item>
-
       <item row="10" column="0">
        <spacer name="verticalSpacer_3">
-        <property name="orientation"><enum>Qt::Vertical</enum></property>
+        <property name="orientation">
+         <enum>Qt::Vertical</enum>
+        </property>
         <property name="sizeHint" stdset="0">
-         <size><width>20</width><height>10</height></size>
+         <size>
+          <width>20</width>
+          <height>10</height>
+         </size>
         </property>
        </spacer>
       </item>
      </layout>
     </widget>
    </item>
-
-   <!-- HMI 区域 -->
    <item row="1" column="0">
     <widget class="QGroupBox" name="groupBox">
      <property name="sizePolicy">
-      <sizepolicy hsizetype="Preferred" vsizetype="Expanding">
+      <sizepolicy hsizetype="Preferred" vsizetype="Minimum">
        <horstretch>0</horstretch>
        <verstretch>0</verstretch>
       </sizepolicy>
@@ -600,85 +960,165 @@ QScrollBar::sub-line:vertical {
       <property name="verticalSpacing">
        <number>10</number>
       </property>
-
       <item row="0" column="0">
        <layout class="QGridLayout" name="gridLayout_2">
-        <property name="horizontalSpacing"><number>10</number></property>
-        <property name="verticalSpacing"><number>8</number></property>
+        <property name="horizontalSpacing">
+         <number>10</number>
+        </property>
+        <property name="verticalSpacing">
+         <number>8</number>
+        </property>
         <item row="0" column="0">
          <widget class="QPushButton" name="btnConnectServer">
-          <property name="minimumSize"><size><width>0</width><height>40</height></size></property>
-          <property name="text"><string>连接服务器</string></property>
+          <property name="minimumSize">
+           <size>
+            <width>0</width>
+            <height>46</height>
+           </size>
+          </property>
+          <property name="text">
+           <string>连接服务器</string>
+          </property>
          </widget>
         </item>
         <item row="0" column="1">
          <widget class="QPushButton" name="btnDisConnectServer">
-          <property name="minimumSize"><size><width>0</width><height>40</height></size></property>
-          <property name="text"><string>断开服务器</string></property>
+          <property name="minimumSize">
+           <size>
+            <width>0</width>
+            <height>46</height>
+           </size>
+          </property>
+          <property name="text">
+           <string>断开服务器</string>
+          </property>
          </widget>
         </item>
         <item row="0" column="2">
          <widget class="QLabel" name="labelHMIConnectState">
-          <property name="minimumSize"><size><width>0</width><height>40</height></size></property>
-          <property name="text"><string>None</string></property>
+          <property name="minimumSize">
+           <size>
+            <width>0</width>
+            <height>40</height>
+           </size>
+          </property>
+          <property name="text">
+           <string>None</string>
+          </property>
          </widget>
         </item>
        </layout>
       </item>
-
       <item row="0" column="1" rowspan="2">
        <layout class="QGridLayout" name="gridLayout_4">
-        <property name="horizontalSpacing"><number>10</number></property>
-        <property name="verticalSpacing"><number>8</number></property>
+        <property name="horizontalSpacing">
+         <number>10</number>
+        </property>
+        <property name="verticalSpacing">
+         <number>8</number>
+        </property>
         <item row="0" column="0">
          <widget class="QPushButton" name="btnSendMessage">
-          <property name="minimumSize"><size><width>0</width><height>40</height></size></property>
-          <property name="text"><string>发送消息</string></property>
+          <property name="minimumSize">
+           <size>
+            <width>0</width>
+            <height>46</height>
+           </size>
+          </property>
+          <property name="text">
+           <string>发送消息</string>
+          </property>
          </widget>
         </item>
         <item row="1" column="0">
          <widget class="QLabel" name="label_17">
-          <property name="minimumSize"><size><width>0</width><height>40</height></size></property>
-          <property name="text"><string>通信文本测试：</string></property>
+          <property name="minimumSize">
+           <size>
+            <width>0</width>
+            <height>40</height>
+           </size>
+          </property>
+          <property name="text">
+           <string>通信文本测试：</string>
+          </property>
          </widget>
         </item>
        </layout>
       </item>
-
       <item row="0" column="2" rowspan="2">
        <widget class="QTextEdit" name="txtEditContentTest"/>
       </item>
-
       <item row="1" column="0">
        <layout class="QGridLayout" name="gridLayout">
-        <property name="horizontalSpacing"><number>10</number></property>
-        <property name="verticalSpacing"><number>8</number></property>
+        <property name="horizontalSpacing">
+         <number>10</number>
+        </property>
+        <property name="verticalSpacing">
+         <number>8</number>
+        </property>
         <item row="0" column="0">
          <widget class="QLabel" name="label_16">
-          <property name="minimumSize"><size><width>0</width><height>40</height></size></property>
-          <property name="text"><string>IP:</string></property>
+          <property name="minimumSize">
+           <size>
+            <width>0</width>
+            <height>40</height>
+           </size>
+          </property>
+          <property name="text">
+           <string>IP:</string>
+          </property>
          </widget>
         </item>
         <item row="0" column="1">
          <widget class="QLineEdit" name="editServerIP">
-          <property name="minimumSize"><size><width>0</width><height>40</height></size></property>
+          <property name="minimumSize">
+           <size>
+            <width>0</width>
+            <height>40</height>
+           </size>
+          </property>
          </widget>
         </item>
         <item row="0" column="2">
          <widget class="QLabel" name="label_18">
-          <property name="minimumSize"><size><width>0</width><height>40</height></size></property>
-          <property name="text"><string>Port:</string></property>
+          <property name="minimumSize">
+           <size>
+            <width>0</width>
+            <height>40</height>
+           </size>
+          </property>
+          <property name="text">
+           <string>Port:</string>
+          </property>
          </widget>
         </item>
         <item row="0" column="3">
          <widget class="QLineEdit" name="editServerPort">
-          <property name="minimumSize"><size><width>0</width><height>40</height></size></property>
+          <property name="minimumSize">
+           <size>
+            <width>0</width>
+            <height>40</height>
+           </size>
+          </property>
          </widget>
         </item>
        </layout>
       </item>
      </layout>
     </widget>
+   </item>
+   <item row="2" column="0">
+    <spacer name="verticalSpacer">
+     <property name="orientation">
+      <enum>Qt::Vertical</enum>
+     </property>
+     <property name="sizeHint" stdset="0">
+      <size>
+       <width>20</width>
+       <height>16</height>
+      </size>
+     </property>
+    </spacer>
    </item>
   </layout>
  </widget>

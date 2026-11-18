@@ -78,6 +78,13 @@ class PolePieceMeasureWin : public QMainWindow
 public:
     PolePieceMeasureWin(QWidget *parent = nullptr);
     ~PolePieceMeasureWin();
+	quint16 check_times = 0;
+    bool m_commDialogInited = false;//首次点击
+    bool m_commDialogInited1 = false;//首次点击
+    bool m_commDialogInited2 = false;//首次点击
+    bool m_commDialogInited3 = false;//首次点击
+    bool m_commDialogInited4 = false;//首次点击
+	bool send2DVisionCommand(const QString& command);
     int SaveCloudDays = 2;
     int SaveCloudDays_B = 2;
      hgHMI_ProgressBar* m_ProgressBar = nullptr; 
@@ -243,6 +250,11 @@ private Q_SLOTS:
     void  new_B_slotTableSelectionChanged();//表格显示和事件响应
     void  TableFrame_Action(int idx_max);
     void  TableFrame_Action_B(int idx_max);
+private:
+    QTimer* tablePlayTimer = nullptr;//A相机逐帧播放定时器
+    QTimer* tablePlayTimer_B = nullptr;//B相机逐帧播放定时器
+    int tablePlayIndex = 0;//当前播放到的帧位置
+    int tablePlayIndex_B = 0;//当前播放到的帧位置
 #pragma region 点云处理5
     public:
         struct sandian_suoyin
@@ -343,31 +355,12 @@ private Q_SLOTS:
  public:
        void Show_CurrentAB_Table_Show();
        void tableAB_Show();
-       void InitLineChartShow();
        void setHeaderText(QGraphicsTextItem* m_headerText, const QStringList& lines);//左上角显示平均值，标准差和Cpk
        std::vector<pcl::PointCloud<pcl::PointXYZ>::Ptr> showResultPoint;
        std::vector<pcl::PointCloud<pcl::PointXYZ>::Ptr> showResultPoint_B;
        std::vector<PolePieceMeasureWin::ThreePoint>    show3Points;
        QValueAxis * m_axisX = nullptr;
        QValueAxis * m_axisY = nullptr;
-       QLineSeries* series_A_Depth_Mean = nullptr;
-       QLineSeries* series_A_Depth_Min = nullptr;
-       QLineSeries* series_A_Depth_Max = nullptr;
-       QLineSeries* series_A_Depth_Signma = nullptr;
-       QLineSeries* series_A_Width_Mean = nullptr;
-       QLineSeries* series_A_Width_Min = nullptr;
-       QLineSeries* series_A_Width_Max = nullptr;
-       QLineSeries* series_A_Width_Signma = nullptr;
-       QLineSeries* series_B_Depth_Mean = nullptr;
-       QLineSeries* series_B_Depth_Min = nullptr;
-       QLineSeries* series_B_Depth_Max = nullptr;
-       QLineSeries* series_B_Depth_Signma = nullptr;
-       QLineSeries* series_B_Width_Mean = nullptr;
-       QLineSeries* series_B_Width_Min = nullptr;
-       QLineSeries* series_B_Width_Max = nullptr;
-       QLineSeries* series_B_Width_Signma = nullptr; 
-       QLineSeries* upperSeries = nullptr;//上限
-       QLineSeries* lowerSeries = nullptr;//下限
  private Q_SLOTS:
      void on_btnLoadPointsToExcel_clicked();//读取值
      void on_btnTestShow_clicked();//测试 
@@ -402,10 +395,10 @@ private:
     QDialog* CommunicateDialog;
     QDialog* ParametersDialog;
     QDialog* excelDialog;//表格
-    ZoomChartView* m_chartView_A_Depth;   // 用来放图
-    ZoomChartView* m_chartView_A_Width;   // 用来放图
-    ZoomChartView* m_chartView_B_Depth;   // 用来放图
-    ZoomChartView* m_chartView_B_Width;   // 用来放图
+    ZoomChartView* m_chartView_A_Depth = nullptr;   // 用来放图
+    ZoomChartView* m_chartView_A_Width = nullptr;   // 用来放图
+    ZoomChartView* m_chartView_B_Depth = nullptr;   // 用来放图
+    ZoomChartView* m_chartView_B_Width = nullptr;   // 用来放图
     pcl::visualization::PCLVisualizer::Ptr viewer;//定义显示
     pcl::visualization::PCLVisualizer::Ptr viewer_B;//定义显示
 
@@ -608,7 +601,7 @@ private Q_SLOTS:
 
 private Q_SLOTS:
 #pragma endregion
-
+/*取图前发送POSITION*/
 #pragma region 按钮功能执行
      public:
 

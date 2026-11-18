@@ -117,19 +117,26 @@ public:
     
 public: 
     int CameraConnectFlag = -1;//相机连接标志
+    bool CameraAGrabSuccessFlag = false;//相机连接标志
     void* handle ;   
     pcl::PointCloud<pcl::PointXYZ>::Ptr  SaveAcquireImage();
-    pcl::PointCloud<pcl::PointXYZ>::Ptr cloudsResultDeal;
+    pcl::PointCloud<pcl::PointXYZ>::Ptr  cloudsResultDeal;
  
 private:
     static CallOneTimes* DataCallModel;     //静态变量--用于回调函数里调用非静态变量
     int nFrameNum = 0, nHeight = 0, nWidth = 0, nDataLen = 0, fXScale;
     uint8_t* pData;
 #pragma endregion
-#pragma region 图形化显示
+#pragma region 表格数据化-图形化显示
 public:
+    enum SystemState { 
+		SYS_EMPTY = -1,
+        SYS_GRAB_SEND, 
+        SYS_RESULT_FEEDBACK,
+          };
     struct CheckResultInfo { 
         int  Number_CameraCaptures = 0;//相机采集次数
+        double  Number_CameraHuanCunDis = 0;//相机缓存距离
         int  Number_Check_Result_OK = 0;//综合OK次数
         int  Number_Check_Result_NG = 0;//综合NG次数
         int  Number_Check_Result_ALL = 0;//总次数
@@ -139,7 +146,7 @@ public:
         double  Measure_Width_Result = 0.0;//宽度结果
         double  Yield_Check_Result_OK = 0;//良品率
         QString Depth_Model =QStringLiteral("10-20");//10-20 深度规格
-        QString Width_Model =QStringLiteral("85-120");//85-120
+        QString Width_Model =QStringLiteral("85-120");//85-120 宽度规格
         QString Judgment_Result =QStringLiteral("OK");//85-120
         double Depth_specification_Max = 0.0;//深度规格最大值
         double Depth_specification_Min = 0.0;//深度规格最小值
@@ -150,9 +157,10 @@ public:
     {
         CheckResultInfo Result_A;
         CheckResultInfo Result_B;
+        SystemState State_A;
+        SystemState State_B;
     }class_A_B;
    
-//private Q_SLOTS:
 
 #pragma endregion
 

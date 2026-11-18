@@ -294,14 +294,21 @@ void PolePieceMeasureWin::tableAB_Show()
 void PolePieceMeasureWin::show_A_Depth_Line_Chart(QVector<QPointF> data1, QVector<QPointF> data2, QVector<QPointF> depth_min, QVector<QPointF> depth_max)
 { 
     if (m_chartView_A_Depth)
-    {           // m_chartView_B_Depth 是类成员指针，初始 nullptr
-        ui->chartContainer_A_Depth->layout()->removeWidget(m_chartView_A_Depth);
-        delete m_chartView_A_Depth;
+    {
+        if (ui->chartContainer_A_Depth->layout())
+            ui->chartContainer_A_Depth->layout()->removeWidget(m_chartView_A_Depth);
+        delete m_chartView_A_Depth;   // 会连带删除旧 chart 和挂在 chart 上的 series
         m_chartView_A_Depth = nullptr;
     }
     delete ui->chartContainer_A_Depth->layout();   // 把旧布局彻底删掉
     QVBoxLayout* ly = new QVBoxLayout(ui->chartContainer_A_Depth);    // 1. 先给容器加个布局，这样 chartView 能自动撑满 
     ly->setContentsMargins(0, 0, 0, 0); // 2. 布局设置边距为 0
+
+    // series 每次新建，addSeries 后归 chart 所有，随旧 chartView 一起释放
+    QLineSeries* series_A_Depth_Mean = new QLineSeries();
+    QLineSeries* series_A_Depth_Min = new QLineSeries();
+    QLineSeries* series_A_Depth_Max = new QLineSeries();
+    QLineSeries* series_A_Depth_Signma = new QLineSeries();
     
     series_A_Depth_Mean->setName(QStringLiteral("Mean"));
     series_A_Depth_Min->setName(QStringLiteral("Min"));
@@ -447,8 +454,9 @@ void PolePieceMeasureWin::show_A_Depth_Line_Chart(QVector<QPointF> data1, QVecto
 
 void PolePieceMeasureWin::show_A_Width_Line_Chart(QVector<QPointF> data1, QVector<QPointF> data2, QVector<QPointF> width_min, QVector<QPointF> width_max)
 {
-    if (m_chartView_A_Width) {           // m_chartView_B_Depth 是类成员指针，初始 nullptr
-        ui->chartContainer_A_Depth->layout()->removeWidget(m_chartView_A_Width);
+    if (m_chartView_A_Width) {
+        if (ui->chartContainer_A_Width->layout())
+            ui->chartContainer_A_Width->layout()->removeWidget(m_chartView_A_Width);
         delete m_chartView_A_Width;
         m_chartView_A_Width = nullptr;
     }
@@ -457,7 +465,12 @@ void PolePieceMeasureWin::show_A_Width_Line_Chart(QVector<QPointF> data1, QVecto
     QVBoxLayout* ly = new QVBoxLayout(ui->chartContainer_A_Width);
     ly->setContentsMargins(0, 0, 0, 0);
 
-    
+    // series 每次新建，addSeries 后归 chart 所有，随旧 chartView 一起释放
+    QLineSeries* series_A_Width_Mean = new QLineSeries();
+    QLineSeries* series_A_Width_Min = new QLineSeries();
+    QLineSeries* series_A_Width_Max = new QLineSeries();
+    QLineSeries* series_A_Width_Signma = new QLineSeries();
+
     series_A_Width_Mean->setName(QStringLiteral("Mean"));
     series_A_Width_Min->setName(QStringLiteral("Min"));
     series_A_Width_Max->setName(QStringLiteral("Max"));
@@ -599,8 +612,9 @@ void PolePieceMeasureWin::show_A_Width_Line_Chart(QVector<QPointF> data1, QVecto
 
 void PolePieceMeasureWin::show_B_Depth_Line_Chart(QVector<QPointF> data1, QVector<QPointF> data2, QVector<QPointF> depth_min, QVector<QPointF> depth_max)
 { 
-    if (m_chartView_B_Depth) {           // m_chartView_B_Depth 是类成员指针，初始 nullptr
-        ui->chartContainer_B_Depth->layout()->removeWidget(m_chartView_B_Depth);
+    if (m_chartView_B_Depth) {
+        if (ui->chartContainer_B_Depth->layout())
+            ui->chartContainer_B_Depth->layout()->removeWidget(m_chartView_B_Depth);
         delete m_chartView_B_Depth;
         m_chartView_B_Depth = nullptr;
     }
@@ -609,6 +623,12 @@ void PolePieceMeasureWin::show_B_Depth_Line_Chart(QVector<QPointF> data1, QVecto
     // 1. 先给容器加个布局，这样 chartView 能自动撑满
     QVBoxLayout* ly = new QVBoxLayout(ui->chartContainer_B_Depth);
     ly->setContentsMargins(0, 0, 0, 0);
+
+    // series 每次新建，addSeries 后归 chart 所有，随旧 chartView 一起释放
+    QLineSeries* series_B_Depth_Mean = new QLineSeries();
+    QLineSeries* series_B_Depth_Min = new QLineSeries();
+    QLineSeries* series_B_Depth_Max = new QLineSeries();
+    QLineSeries* series_B_Depth_Signma = new QLineSeries();
 
     // 2. 新建 chart 和 view
     
@@ -764,8 +784,9 @@ void PolePieceMeasureWin::show_B_Depth_Line_Chart(QVector<QPointF> data1, QVecto
  
 void PolePieceMeasureWin::show_B_Width_Line_Chart(QVector<QPointF> data1, QVector<QPointF> data2, QVector<QPointF> width_min, QVector<QPointF> width_max)
 {
-    if (m_chartView_B_Width) {           // m_chartView_B_Depth 是类成员指针，初始 nullptr
-        ui->chartContainer_B_Depth->layout()->removeWidget(m_chartView_B_Width);
+    if (m_chartView_B_Width) {
+        if (ui->chartContainer_B_Width->layout())
+            ui->chartContainer_B_Width->layout()->removeWidget(m_chartView_B_Width);
         delete m_chartView_B_Width;
         m_chartView_B_Width = nullptr;
     }
@@ -773,6 +794,12 @@ void PolePieceMeasureWin::show_B_Width_Line_Chart(QVector<QPointF> data1, QVecto
     // 1. 先给容器加个布局，这样 chartView 能自动撑满
     QVBoxLayout* ly = new QVBoxLayout(ui->chartContainer_B_Width);
     ly->setContentsMargins(0, 0, 0, 0); 
+
+    // series 每次新建，addSeries 后归 chart 所有，随旧 chartView 一起释放
+    QLineSeries* series_B_Width_Mean = new QLineSeries();
+    QLineSeries* series_B_Width_Min = new QLineSeries();
+    QLineSeries* series_B_Width_Max = new QLineSeries();
+    QLineSeries* series_B_Width_Signma = new QLineSeries();
 
     series_B_Width_Mean->setName(QStringLiteral("Mean"));
     series_B_Width_Min->setName(QStringLiteral("Min"));
@@ -927,126 +954,41 @@ void PolePieceMeasureWin::setHeaderText(QGraphicsTextItem* m_headerText, const Q
     m_headerText->setDefaultTextColor(Qt::white);
 
 }
-void PolePieceMeasureWin::InitLineChartShow()
-{ 
-
-         series_A_Depth_Mean = new QLineSeries();
-         series_A_Depth_Min = new QLineSeries();
-         series_A_Depth_Max = new QLineSeries();
-         series_A_Depth_Signma = new QLineSeries();
-         series_A_Width_Mean = new QLineSeries();
-         series_A_Width_Min = new QLineSeries();
-         series_A_Width_Max = new QLineSeries();
-         series_A_Width_Signma = new QLineSeries(); 
-         series_B_Depth_Mean = new QLineSeries();
-         series_B_Depth_Min = new QLineSeries();
-         series_B_Depth_Max = new QLineSeries();
-         series_B_Depth_Signma = new QLineSeries();
-         series_B_Width_Mean = new QLineSeries();
-         series_B_Width_Min = new QLineSeries();
-         series_B_Width_Max = new QLineSeries();
-         series_B_Width_Signma = new QLineSeries(); 
-         upperSeries = new QLineSeries();
-         lowerSeries = new QLineSeries();
-    /*if (series_A_Depth_Mean == nullptr)
-    {
-        series_A_Depth_Mean = new QLineSeries();
-    }
-    if (series_A_Depth_Min == nullptr)
-    {
-        series_A_Depth_Min = new QLineSeries();
-    }
-    if (series_A_Depth_Max == nullptr)
-    {
-        series_A_Depth_Max = new QLineSeries();
-    }
-    if (series_A_Depth_Signma == nullptr)
-    {
-        series_A_Depth_Signma = new QLineSeries();
-    }
-    if (series_A_Width_Mean == nullptr)
-    {
-        series_A_Width_Mean = new QLineSeries();
-    }
-    if (series_A_Width_Min == nullptr)
-    {
-        series_A_Width_Min = new QLineSeries();
-    }
-    if (series_A_Width_Max == nullptr)
-    {
-        series_A_Width_Max = new QLineSeries();
-    }
-    if (series_A_Width_Signma == nullptr)
-    {
-        series_A_Width_Signma = new QLineSeries();
-    }
-    if (series_B_Depth_Mean == nullptr)
-    {
-        series_B_Depth_Mean = new QLineSeries();
-    }
-    if (series_B_Depth_Min == nullptr)
-    {
-        series_B_Depth_Min = new QLineSeries();
-    }
-    if (series_B_Depth_Max == nullptr)
-    {
-        series_B_Depth_Max = new QLineSeries();
-    }
-    if (series_B_Depth_Signma == nullptr)
-    {
-        series_B_Depth_Signma = new QLineSeries();
-    }
-    if (series_B_Width_Mean == nullptr)
-    {
-        series_B_Width_Mean = new QLineSeries();
-    }
-    if (series_B_Width_Min == nullptr)
-    {
-        series_B_Width_Min = new QLineSeries();
-    }
-    if (series_B_Width_Max == nullptr)
-    {
-        series_B_Width_Max = new QLineSeries();
-    }
-    if (series_B_Width_Signma == nullptr)
-    {
-        series_B_Width_Signma = new QLineSeries();
-    }
-    if (upperSeries == nullptr)
-    {
-        upperSeries = new QLineSeries();
-    }
-    if (lowerSeries == nullptr)
-    {
-        lowerSeries = new QLineSeries();
-    }*/
-}
-
 void PolePieceMeasureWin::initIniSettingParam()//加载设置参数
 {
     //通信界面参数设置
+    if(CommunicateDialog==nullptr)
     CommunicateDialog = new QDialog(this);//#include "ui_DataExcel.h" 
+    if(CommunicateUi==nullptr)
     CommunicateUi = new Ui::CommunicateClass();
     CommunicateUi->setupUi(CommunicateDialog);
-    connect(CommunicateUi->btnConnectServer, &QPushButton::clicked, this, [this]() {
-        iniSettingParam();
-        on_btnConnectServer_clicked();
-        });
-    connect(CommunicateUi->btnDisConnectServer, &QPushButton::clicked, this, [this]() {
-        iniSettingParam();
-        on_btnDisConnectServer_clicked();
-        });
-    connect(CommunicateUi->btnSendMessage, &QPushButton::clicked, this, [this]() {
-        iniSettingParam();
-        on_btnSendMessage_clicked();
-        });
+    //if (!m_commDialogInited1)
+    { 
+        connect(CommunicateUi->btnConnectServer, &QPushButton::clicked, this, [this]() {
+            iniSettingParam();
+            on_btnConnectServer_clicked();
+            });
+        connect(CommunicateUi->btnDisConnectServer, &QPushButton::clicked, this, [this]() {
+            iniSettingParam();
+            on_btnDisConnectServer_clicked();
+            });
+        connect(CommunicateUi->btnSendMessage, &QPushButton::clicked, this, [this]() {
+            iniSettingParam();
+            on_btnSendMessage_clicked();
+            });
+        m_commDialogInited1 = true;
+    }
     //表格数据显示
+    if(excelDialog==nullptr)
     excelDialog = new QDialog(this);//#include "ui_DataExcel.h" 
+    if(DataExcelUi==nullptr)
     DataExcelUi = new Ui::DataExcelClass();
     DataExcelUi->setupUi(excelDialog);
     /////////////////////////////参数设置界面
     QSettings ini(iniPath, QSettings::IniFormat);
+    if(ParametersDialog==nullptr)
     ParametersDialog = new QDialog(this);
+    if(ParamUi==nullptr)
     ParamUi = new Ui::SubWindowClass();
     ParamUi->setupUi(ParametersDialog);
     ParamUi->editCameraIP->setText(ini.value(QStringLiteral("SettingParam/editCameraIP")).toString());
@@ -1101,7 +1043,24 @@ void PolePieceMeasureWin::initIniSettingParam()//加载设置参数
         SaveCloudDays_B = ini.value(QStringLiteral("SettingParam/SaveCloudDays_B")).toInt();
     }
    
-      
+    if (ini.value(QStringLiteral("SettingParam/checkbox_roi")).toInt()==1)
+    {
+        ui->checkbox_roi->setChecked(true);
+    }
+    else
+    {
+        ui->checkbox_roi->setChecked(false);
+
+    }
+    if (ini.value(QStringLiteral("SettingParam/checkBox_auto")).toInt()==1)
+    {
+        ui->checkBox_auto->setChecked(true);
+    }
+    else
+    {
+        ui->checkBox_auto->setChecked(false);
+
+    }
 }
 void PolePieceMeasureWin::iniSettingParam()//加载设置参数
 {  
@@ -1140,6 +1099,7 @@ void PolePieceMeasureWin::iniSettingParam()//加载设置参数
 
         InfoExcel.excel_A_OutPath = DataExcelUi->editPath_A->text();
         InfoExcel.excel_B_OutPath = DataExcelUi->editPath_B->text();
+        
 }
 void PolePieceMeasureWin::destroySettingParam()//保存设置参数
 {
@@ -1218,6 +1178,22 @@ void PolePieceMeasureWin::destroySettingParam()//保存设置参数
 
     InfoExcel.excel_A_OutPath = DataExcelUi->editPath_A->text();
     InfoExcel.excel_B_OutPath = DataExcelUi->editPath_B->text();
+    if (ui->checkbox_roi->isChecked())
+    {
+        ini.setValue(QStringLiteral("SettingParam/checkbox_roi"), 1); 
+    }
+    else
+    {
+        ini.setValue(QStringLiteral("SettingParam/checkbox_roi"), 0); 
+    }
+    if (ui->checkBox_auto->isChecked())
+    {
+        ini.setValue(QStringLiteral("SettingParam/checkBox_auto"), 1); 
+    }
+    else
+    {
+        ini.setValue(QStringLiteral("SettingParam/checkBox_auto"), 0); 
+    }
 }
 void PolePieceMeasureWin::on_btnSetting_clicked()//设置
 { 
@@ -1225,37 +1201,36 @@ void PolePieceMeasureWin::on_btnSetting_clicked()//设置
      //基础配置
     ParametersDialog->setWindowTitle("Param Setting");
     ParametersDialog->setWindowFlags(ParametersDialog->windowFlags() & ~Qt::WindowContextHelpButtonHint); 
-   
+    Qt::WindowFlags flags = ParametersDialog->windowFlags();
+
+    // 清掉不需要的（帮助按钮，可保留你原来的逻辑）
+    flags &= ~Qt::WindowContextHelpButtonHint;
+
+    // 加上三个按钮
+    flags |= Qt::WindowMinimizeButtonHint;
+    flags |= Qt::WindowMaximizeButtonHint;
+    flags |= Qt::WindowCloseButtonHint;
+
+    ParametersDialog->setWindowFlags(flags);
      //信号与槽
 	connect(ParamUi->btnConnectCamera, &QPushButton::clicked, this, &PolePieceMeasureWin::onbtnConnectCameraClicked, Qt::UniqueConnection);
-    connect(ParamUi->btnDisConnectCamera, &QPushButton::clicked, this, &PolePieceMeasureWin::onbtnDisConnectCameraClicked, Qt::UniqueConnection);
-    
+    connect(ParamUi->btnDisConnectCamera, &QPushButton::clicked, this, &PolePieceMeasureWin::onbtnDisConnectCameraClicked, Qt::UniqueConnection); 
     connect(ParamUi->btnConnectCamera_B, &QPushButton::clicked, this, &PolePieceMeasureWin::onbtnConnectCamera_BClicked, Qt::UniqueConnection);
-	connect(ParamUi->btnDisConnectCamera_B, &QPushButton::clicked, this, &PolePieceMeasureWin::onbtnDisConnectCamera_BClicked, Qt::UniqueConnection);
-    
-	connect(ParamUi->btnConnectPLC, &QPushButton::clicked, this, &PolePieceMeasureWin::onbtnConnectPLCClicked, Qt::UniqueConnection);
-    
-    //connect(ParamUi->btnDisConnectPLC, &QPushButton::clicked, [this, ParametersDialog, ParamUi]() {
-	connect(ParamUi->btnDisConnectPLC, &QPushButton::clicked, this, &PolePieceMeasureWin::onbtnDisConnectPLCClicked, Qt::UniqueConnection);
-    
+	connect(ParamUi->btnDisConnectCamera_B, &QPushButton::clicked, this, &PolePieceMeasureWin::onbtnDisConnectCamera_BClicked, Qt::UniqueConnection); 
+	connect(ParamUi->btnConnectPLC, &QPushButton::clicked, this, &PolePieceMeasureWin::onbtnConnectPLCClicked, Qt::UniqueConnection); 
+	connect(ParamUi->btnDisConnectPLC, &QPushButton::clicked, this, &PolePieceMeasureWin::onbtnDisConnectPLCClicked, Qt::UniqueConnection); 
     connect(ParamUi->btnOutPutDirectory, &QPushButton::clicked, this, &PolePieceMeasureWin::onbtnOutPutDirectoryClicked, Qt::UniqueConnection);
-    connect(ParamUi->btnOutPutDirectory_Result, &QPushButton::clicked,  this, &PolePieceMeasureWin::onbtnOutPutDirectory_ResultClicked, Qt::UniqueConnection);
-
+    connect(ParamUi->btnOutPutDirectory_Result, &QPushButton::clicked,  this, &PolePieceMeasureWin::onbtnOutPutDirectory_ResultClicked, Qt::UniqueConnection); 
     // cpp
     connect(ParamUi->btnParamSave, &QPushButton::clicked,this, &PolePieceMeasureWin::onBtnParamSaveClicked, Qt::UniqueConnection);
-    connect(ParamUi->btnParamRead, &QPushButton::clicked,this, &PolePieceMeasureWin::onBtnParamReadClicked, Qt::UniqueConnection); 
-    
+    connect(ParamUi->btnParamRead, &QPushButton::clicked,this, &PolePieceMeasureWin::onBtnParamReadClicked, Qt::UniqueConnection);  
 	connect(ParamUi->btnStartCollectPoint, &QPushButton::clicked, this, &PolePieceMeasureWin::onbtnStartCollectPointClicked, Qt::UniqueConnection);
-	connect(ParamUi->btnStopCollectPoint, &QPushButton::clicked, this, &PolePieceMeasureWin::onbtnStopCollectPointClicked, Qt::UniqueConnection);
-    
-    connect(ParamUi->btnSavePoint, &QPushButton::clicked,  this, &PolePieceMeasureWin::onbtnSavePointClicked, Qt::UniqueConnection);
-         
-
-    //执行对话框，结束后自动释放内存
-    if (ParametersDialog->exec() == QDialog::Accepted) {
-        // 可扩展登录成功后的逻辑
-
-    }    
+	connect(ParamUi->btnStopCollectPoint, &QPushButton::clicked, this, &PolePieceMeasureWin::onbtnStopCollectPointClicked, Qt::UniqueConnection); 
+    connect(ParamUi->btnSavePoint, &QPushButton::clicked,  this, &PolePieceMeasureWin::onbtnSavePointClicked, Qt::UniqueConnection); 
+    ParametersDialog->show();
+    ParametersDialog->raise();
+    ParametersDialog->activateWindow();
+     
 }
  
 void PolePieceMeasureWin::onbtnStopCollectPointClicked()
@@ -1635,10 +1610,13 @@ void PolePieceMeasureWin::on_btnConnectServer_clicked()//连接HMI
     if (ret)
     {
         CommunicateUi->labelHMIConnectState->setText(QStringLiteral("connected"));
+        labelledHMI->setLedOn(true); //指示灯亮
     }
     else
     {
         CommunicateUi->labelHMIConnectState->setText(QStringLiteral("unconnected"));
+        labelledHMI->setLedOn(false); //指示灯亮
+
     }
   //  bool writeSocketServerData(const QByteArray & data);//给socket服务器写入数据
  
@@ -1659,6 +1637,8 @@ void PolePieceMeasureWin::on_btnDisConnectServer_clicked()//断开HMI
         socketClient->abort();
     }
     CommunicateUi->labelHMIConnectState->setText(QStringLiteral("unconnected"));
+    labelledHMI->setLedOn(false); //指示灯亮
+
 }
 void PolePieceMeasureWin::on_btnSendMessage_clicked()//发送消息
 {
@@ -1678,37 +1658,53 @@ void PolePieceMeasureWin::on_btnSendMessage_clicked()//发送消息
         RecordData(QStringLiteral("发送消息失败：%1").arg(message), 2);
     }
 }
+ 
 void PolePieceMeasureWin::on_btnCommunication_clicked()//通信窗口
 {
     iniSettingParam(); 
     //基础配置
     CommunicateDialog->setWindowTitle("Communication Setting");
     CommunicateDialog->setWindowFlags(CommunicateDialog->windowFlags() & ~Qt::WindowContextHelpButtonHint);
-   
-    connect(CommunicateUi->btnWriteReister, &QPushButton::clicked, [this]() {
+
+    Qt::WindowFlags flags = CommunicateDialog->windowFlags();
+
+    // 清掉不需要的（帮助按钮，可保留你原来的逻辑）
+    flags &= ~Qt::WindowContextHelpButtonHint;
+
+    // 加上三个按钮
+    flags |= Qt::WindowMinimizeButtonHint;
+    flags |= Qt::WindowMaximizeButtonHint;
+    flags |= Qt::WindowCloseButtonHint;
+
+    CommunicateDialog->setWindowFlags(flags);
+    // 首次点击才连接，避免重复
+    if (!m_commDialogInited) {
+        connect(CommunicateUi->btnWriteReister, &QPushButton::clicked, this, [this]() {
+            iniSettingParam();
+            on_btnWritePLCReister_clicked();
+            });
+        connect(CommunicateUi->btnReadReister, &QPushButton::clicked, this, [this]() {
+            iniSettingParam();
+            on_btnReadPLCReister_clicked();
+            });
+        m_commDialogInited = true;
+    }
+   /* connect(CommunicateUi->btnWriteReister, &QPushButton::clicked, [this]() {
         iniSettingParam();
         on_btnWritePLCReister_clicked();
         });
     connect(CommunicateUi->btnReadReister, &QPushButton::clicked, [this]() {
         iniSettingParam();
         on_btnReadPLCReister_clicked();
-        });
-    //btnConnectServer
-    //执行对话框，结束后自动释放内存
-    if (CommunicateDialog->exec() == QDialog::Accepted) {
-        // 可扩展登录成功后的逻辑
-    }
-
-
-
-
-  // delete CommunicationUi;
-  //  delete CommunicationDialog;
+        });*/
+        // 关键：保留 Dialog 特性，同时加上最小化按钮
+   
+    CommunicateDialog->show();
+    CommunicateDialog->raise();
+    CommunicateDialog->activateWindow();
+ 
 }
-/*#include <QVTKOpenGLNativeWidget.h>
-#include <vtkWindowToImageFilter.h>
-#include <vtkPNGWriter.h>
-#include <vtkJPEGWriter.h>
+/*v
 
 // 保存当前 VTK 窗口为图片
 void saveVTKSnapshot(QVTKOpenGLNativeWidget* vtkWidget, const QString& filename)

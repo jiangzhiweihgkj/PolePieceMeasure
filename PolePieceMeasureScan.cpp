@@ -631,14 +631,122 @@ void PolePieceMeasureWin::on_btnStopCollectPoint_clicked()//停止采集
     _callOneTimes_B->ThreadStatus = CallOneTimes_B::SYS_CAMERA_STOP_COLLECT;
 
 }
+//void PolePieceMeasureWin::on_btnCameraB_clicked()//处理
+//{
+//    on_btnConnectCamera_B_clicked();
+//}
+ 
 void PolePieceMeasureWin::on_btnCameraB_clicked()//处理
 {
-    on_btnConnectCamera_B_clicked();
+    // on_btnConnectCamera_clicked();
+    const int playIntervalMs = 50;
+
+    // 再次点击时停止播放
+    if (tablePlayTimer_B != nullptr && tablePlayTimer_B->isActive())
+    {
+        tablePlayTimer_B->stop();
+        tablePlayIndex_B = 0;
+        return;
+    }
+
+    if (ID_NEW_B.empty() || ID_SELECT_B.empty() || _multifyRecognize_B.empty() || source_separate_clouds_B.empty())
+    {
+        QMessageBox::warning(this, QStringLiteral("Tips"), QStringLiteral("没有可播放的点云帧"));
+        return;
+    }
+
+    const int frameCount = static_cast<int>(std::min(ID_NEW_B.size(), ID_SELECT_B.size()));
+
+    if (tablePlayTimer_B == nullptr)
+    {
+        tablePlayTimer_B = new QTimer(this);
+        connect(tablePlayTimer_B, &QTimer::timeout, this, [this]() {
+            const int frameCount = static_cast<int>(std::min(ID_NEW_B.size(), ID_SELECT_B.size()));
+            if (tablePlayIndex_B >= frameCount)
+            {
+                tablePlayTimer_B->stop();
+                tablePlayIndex_B = 0;
+                return;
+            }
+
+            TableFrame_Action_B(tablePlayIndex_B);
+            ++tablePlayIndex_B;
+
+            if (tablePlayIndex_B >= frameCount)
+            {
+                tablePlayTimer_B->stop();
+                tablePlayIndex_B = 0;
+            }
+            });
+    }
+
+    // 从第一帧开始播放，之后由定时器逐帧切换
+    tablePlayIndex_B = 0;
+    TableFrame_Action_B(tablePlayIndex_B);
+    ++tablePlayIndex_B;
+
+    if (tablePlayIndex_B < frameCount)
+    {
+        tablePlayTimer_B->start(playIntervalMs);
+    }
 }
+ 
+ 
 void PolePieceMeasureWin::on_btnCameraA_clicked()//处理
 {
-    on_btnConnectCamera_clicked();
+    // on_btnConnectCamera_clicked();
+    const int playIntervalMs = 50;
+
+    // 再次点击时停止播放
+    if (tablePlayTimer != nullptr && tablePlayTimer->isActive())
+    {
+        tablePlayTimer->stop();
+        tablePlayIndex = 0;
+        return;
+    }
+
+    if (ID_NEW.empty() || ID_SELECT.empty() || _multifyRecognize.empty() || source_separate_clouds.empty())
+    {
+        QMessageBox::warning(this, QStringLiteral("Tips"), QStringLiteral("没有可播放的点云帧"));
+        return;
+    }
+
+    const int frameCount = static_cast<int>(std::min(ID_NEW.size(), ID_SELECT.size()));
+
+    if (tablePlayTimer == nullptr)
+    {
+        tablePlayTimer = new QTimer(this);
+        connect(tablePlayTimer, &QTimer::timeout, this, [this]() {
+            const int frameCount = static_cast<int>(std::min(ID_NEW.size(), ID_SELECT.size()));
+            if (tablePlayIndex >= frameCount)
+            {
+                tablePlayTimer->stop();
+                tablePlayIndex = 0;
+                return;
+            }
+
+            TableFrame_Action(tablePlayIndex);
+            ++tablePlayIndex;
+
+            if (tablePlayIndex >= frameCount)
+            {
+                tablePlayTimer->stop();
+                tablePlayIndex = 0;
+            }
+            });
+    }
+
+    // 从第一帧开始播放，之后由定时器逐帧切换
+    tablePlayIndex = 0;
+    TableFrame_Action(tablePlayIndex);
+    ++tablePlayIndex;
+
+    if (tablePlayIndex < frameCount)
+    {
+        tablePlayTimer->start(playIntervalMs);
+    }
 }
+ 
 void PolePieceMeasureWin::on_btnSavePoint_clicked()//先暂时换成信息导入的情况
 {
    
@@ -1139,8 +1247,8 @@ void PolePieceMeasureWin::on_btnConnectPLC_clicked()//PLC 连接
         plc = new Communication();
     }
     // 信号只连一次：Qt::UniqueConnection 保证重复点击也不会重复连接
-    connect(plc, &Communication::sendCommunicateMessage, this, &PolePieceMeasureWin::receiveCommunicateMessage, Qt::UniqueConnection);
-    connect(plc, &Communication::plcSignalsUpdated, this, &PolePieceMeasureWin::onPlcSignalsUpdated, Qt::UniqueConnection);
+   // connect(plc, &Communication::sendCommunicateMessage, this, &PolePieceMeasureWin::receiveCommunicateMessage, Qt::UniqueConnection);
+   // connect(plc, &Communication::plcSignalsUpdated, this, &PolePieceMeasureWin::onPlcSignalsUpdated, Qt::UniqueConnection);
 
     plc->getConnectInfo(plcip, quint16(plcport)); //获取连接信息
     // 实时轮询：连接、读 PLC->CCD、写 CCD->PLC、断线重连都在 Communication::run() 里完成
@@ -1151,6 +1259,15 @@ void PolePieceMeasureWin::on_btnConnectPLC_clicked()//PLC 连接
 
 void PolePieceMeasureWin::receiveCommunicateMessage(const QString& msg)
 {
+    if (msg.contains(QStringLiteral("PLC连接失败")))
+    {
+        labelledPLC->setLedOn(false); //指示灯灭
+
+    }
+    if (msg.contains(QStringLiteral("PLC已连接")))
+    {
+        labelledPLC->setLedOn(true); //指示灯亮
+    }
     RecordData(msg);
 }
 
@@ -1266,12 +1383,14 @@ void PolePieceMeasureWin::onPlcSignalsUpdated()
     // 触发信号：0默认 / 10触发 / 11点检 / 20仅采图不判定
     static float lastCam1Trigger = -1.0f;
     static float lastCam2Trigger = -1.0f;
-    if (!qFuzzyCompare(sig.cam1Trigger + 1.0f, lastCam1Trigger + 1.0f))
+    const bool cam1TriggerChanged = !qFuzzyCompare(sig.cam1Trigger + 1.0f, lastCam1Trigger + 1.0f);
+    const bool cam2TriggerChanged = !qFuzzyCompare(sig.cam2Trigger + 1.0f, lastCam2Trigger + 1.0f);
+    if (cam1TriggerChanged)
     {
         lastCam1Trigger = sig.cam1Trigger;
         RecordData(QStringLiteral("相机1触发信号=%1").arg(sig.cam1Trigger));
     }
-    if (!qFuzzyCompare(sig.cam2Trigger + 1.0f, lastCam2Trigger + 1.0f))
+    if (cam2TriggerChanged)
     {
         lastCam2Trigger = sig.cam2Trigger;
         RecordData(QStringLiteral("相机2触发信号=%1").arg(sig.cam2Trigger));
@@ -1290,6 +1409,27 @@ void PolePieceMeasureWin::onPlcSignalsUpdated()
     //   11 -> 点检
     //   20 -> 只采图，不做数据判定
     // 3D 出现 NG 时可用 sig.cacheEncoder1 / sig.cacheEncoder2 取缓存位实时编码值
+    if (cam1TriggerChanged && qAbs(lastCam1Trigger - 10.0f) < 1e-6)
+    {
+        //记录一下缓存距离
+        _callOneTimes->class_A_B.Result_A.Number_CameraHuanCunDis= m_plcSignals.cacheEncoder1;// 
+
+        _callOneTimes->class_A_B.Result_A.Number_CameraCaptures++;//相机采集次数
+        _callOneTimes->class_A_B.State_A = CallOneTimes::SYS_GRAB_SEND;//相机A发送系统状态
+        send2DVisionCommand(QStringLiteral("3D1,POSITION,%1\r\n").arg(_callOneTimes->class_A_B.Result_A.Number_CameraCaptures));
+		 
+		//on_btnStartCollectPoint_clicked();
+    }
+	QThread::msleep(10); // 延时 10ms，避免两相机同时触发导致冲突
+    if (cam2TriggerChanged && qAbs(lastCam2Trigger - 10.0f) < 1e-6)
+    {
+        _callOneTimes->class_A_B.Result_B.Number_CameraHuanCunDis = m_plcSignals.cacheEncoder2; //记录一下缓存距离
+        _callOneTimes->class_A_B.Result_B.Number_CameraCaptures++;//相机采集次数
+		_callOneTimes->class_A_B.State_B = CallOneTimes::SYS_GRAB_SEND;//相机B发送系统状态
+        send2DVisionCommand(QStringLiteral("3D2,POSITION,%1\r\n").arg(_callOneTimes->class_A_B.Result_B.Number_CameraCaptures)); 
+        //记录一下缓存距离
+		//on_btnStartCollectPoint_B_clicked();
+    }
 }
 
 // 相机结果回写 PLC（相机1：D2314/D2316，相机2：D2318/D2320）
@@ -1305,3 +1445,34 @@ void PolePieceMeasureWin::plcWriteCamResult(int cameraIndex, float startValue, f
     else
         plc->setCamera2Command(startValue, resultValue);
 }
+bool PolePieceMeasureWin::send2DVisionCommand(const QString& command)
+{
+    // 检测中文
+    static const QRegularExpression chineseRe(QStringLiteral("[\\x{4E00}-\\x{9FFF}\\x{3400}-\\x{4DBF}\\x{F900}-\\x{FAFF}]"));
+    QRegularExpressionMatch match = chineseRe.match(command);
+    if (match.hasMatch()) {
+        QString tip = QStringLiteral("指令中不能包含中文信息：\"%1\"").arg(match.captured(0));
+        RecordData(tip, 2);
+        return false;
+    }
+       
+    if (command.isEmpty())
+    {
+        return false;
+    }
+
+    bool ret = writeSocketServerData(command.toUtf8());//给socket服务器写入数据
+    if (ret)
+    {
+        RecordData(QStringLiteral("发送消息：%1").arg(command), 0);
+		return true;
+    }
+    else
+    {
+        RecordData(QStringLiteral("发送消息失败：%1").arg(command), 2);
+		return false;
+    }
+   // bool t = send2DVisionCommand("3D1, POSITION, 1\r\n");
+
+}
+
