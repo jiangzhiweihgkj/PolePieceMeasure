@@ -78,6 +78,7 @@ class PolePieceMeasureWin : public QMainWindow
 public:
     PolePieceMeasureWin(QWidget *parent = nullptr);
     ~PolePieceMeasureWin();
+    int teset = 0;
 	quint16 check_times = 0;
     bool m_commDialogInited = false;//首次点击
     bool m_commDialogInited1 = false;//首次点击
