@@ -1,5 +1,7 @@
 ﻿#include "hgHMI.h"
 
+#include <algorithm>
+
 //////////////////////////////////////////////////////////////////
 /// hgHMI_Ini 类实现
 /// 管理INI文件与Qt控件的映射读取与保存
@@ -1944,6 +1946,7 @@ void hgHMI_PCLViewerWidget::clear()
         m_viewer->removeAllShapes();
         m_viewer->removeAllCoordinateSystems();
     }
+    removeAllText3D();
 
     // 坐标轴用vtkAxesActor管理，单独处理
     if (m_axesVisible)
@@ -1967,6 +1970,7 @@ void hgHMI_PCLViewerWidget::showPointCloud(const pcl::PointCloud<pcl::PointXYZ>:
 
     m_viewer->removeAllPointClouds();
     m_viewer->removeAllShapes();
+    removeAllText3D();
 
     m_viewer->addPointCloud<pcl::PointXYZ>(cloud, "cloud");
 
@@ -1982,6 +1986,7 @@ void hgHMI_PCLViewerWidget::showPointCloud(const pcl::PointCloud<pcl::PointXYZRG
 
     if (m_viewer->contains("cloud"))
         m_viewer->removePointCloud("cloud");
+    removeAllText3D();
 
     pcl::visualization::PointCloudColorHandlerRGBField<pcl::PointXYZRGB> rgbHandler(cloud);
     m_viewer->addPointCloud<pcl::PointXYZRGB>(cloud, rgbHandler, "cloud");
@@ -2178,6 +2183,52 @@ void hgHMI_PCLViewerWidget::setCameraUpVector(float up_x, float up_y, float up_z
         m_camView.x(), m_camView.y(), m_camView.z(),
         up_x, up_y, up_z);
     m_viewer->spinOnce(10);
+}
+
+void hgHMI_PCLViewerWidget::addText3D(const std::string& id, const std::string& text,
+    double x, double y, double z,
+    int fontSize, float r, float g, float b)
+{
+    if (!m_renderer)
+        return;
+
+    // 同ID已存在时先移除，避免重复
+    removeText3D(id);
+
+    vtkSmartPointer<vtkBillboardTextActor3D> actor = vtkSmartPointer<vtkBillboardTextActor3D>::New();
+    actor->SetInput(text.c_str());
+    actor->SetPosition(x, y, z);
+    actor->SetPickable(false);
+
+    vtkTextProperty* textProp = actor->GetTextProperty();
+    textProp->SetFontSize(fontSize);
+    textProp->SetBold(true);
+    textProp->SetColor(r, g, b);
+
+    m_renderer->AddActor(actor);
+    m_text3DActors[id] = actor;
+    m_renderer->Render();
+}
+
+void hgHMI_PCLViewerWidget::removeText3D(const std::string& id)
+{
+    auto it = m_text3DActors.find(id);
+    if (it == m_text3DActors.end())
+        return;
+
+    if (m_renderer)
+        m_renderer->RemoveActor(it->second);
+    m_text3DActors.erase(it);
+}
+
+void hgHMI_PCLViewerWidget::removeAllText3D()
+{
+    if (m_renderer)
+    {
+        for (const auto& kv : m_text3DActors)
+            m_renderer->RemoveActor(kv.second);
+    }
+    m_text3DActors.clear();
 }
 
 void hgHMI_PCLViewerWidget::resetCameraToBox(double minX, double minY, double minZ, double maxX, double maxY, double maxZ)

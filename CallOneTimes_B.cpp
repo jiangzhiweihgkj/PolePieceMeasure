@@ -192,16 +192,17 @@ void CallOneTimes_B::run()
 			{
 				emit onsendStatus(QStringLiteral("注册图像回调失败"));
 				ThreadStatus = CallOneTimes_B::SYS_NOWORK;
+				break;
 			}
 			// start Gocator sensor
 			if ((status = GoSystem_Start(system)) != kOK)
 			{
- 				emit onsendStatus(QStringLiteral("开始采集失败"));
+ 				emit onsendStatus(QStringLiteral("B相机开始采集失败"));
 				ThreadStatus = CallOneTimes_B::SYS_NOWORK;
 			}
 			else
 			{
-				emit onsendStatus(QStringLiteral("开始采集"));
+				emit onsendStatus(QStringLiteral("B相机开始采集成功"));
 
 			}
 			ThreadStatus = CallOneTimes_B::SYS_NOWORK;
@@ -211,10 +212,11 @@ void CallOneTimes_B::run()
 		{
  			if ((status = GoSystem_Stop(system)) != kOK)
 			{
- 				emit onsendStatus(QStringLiteral("停止采集失败"));
-				return;
+ 				emit onsendStatus(QStringLiteral("B相机停止采集失败"));
+				ThreadStatus = CallOneTimes_B::SYS_NOWORK;
+				break;
 			}
-			emit onsendStatus(QStringLiteral("停止采集"));
+			emit onsendStatus(QStringLiteral("B相机停止采集成功"));
 			ThreadStatus = CallOneTimes_B::SYS_NOWORK;
 		}
 		    break;

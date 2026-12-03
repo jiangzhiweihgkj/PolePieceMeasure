@@ -72,6 +72,8 @@
 #include <vtkCamera.h>
 #include <vtkLineSource.h>
 #include <vtkPolyDataMapper.h>
+#include <vtkBillboardTextActor3D.h>
+#include <vtkTextProperty.h>
 
 // PCL 相关
 #include <pcl/point_cloud.h>
@@ -87,6 +89,8 @@
 
 // C++ 标准库
 #include <vector>
+#include <string>
+#include <map>
 #include <stack>
 #include <limits>
 #include <chrono>
@@ -532,6 +536,14 @@ public:
     void resetCameraToBox(double minX, double minY, double minZ, double maxX, double maxY, double maxZ);
     void setCameraUpVector(float up_x, float up_y, float up_z);
 
+    // 3D文字标注接口（用于帧号等，fontSize为屏幕像素大小，始终面向相机）
+    void addText3D(const std::string& id, const std::string& text,
+        double x, double y, double z,
+        int fontSize = 20,
+        float r = 1.0f, float g = 1.0f, float b = 0.0f);
+    void removeText3D(const std::string& id);
+    void removeAllText3D();
+
     // 方便调试：快速弹窗显示点云（值或智能指针）
     void showDebugCloud(const pcl::PointCloud<pcl::PointXYZ>& cloud, bool newWindow = false);
     void showDebugCloud(const pcl::PointCloud<pcl::PointXYZRGB>& cloud, bool newWindow = false);
@@ -556,6 +568,8 @@ private:
     int m_axesShaftType = vtkAxesActor::LINE_SHAFT;
     bool m_axesShowLabels = false;
     bool m_axesShowArrow = false;
+
+    std::map<std::string, vtkSmartPointer<vtkBillboardTextActor3D>> m_text3DActors; // 已添加的3D文字
 
     // debug窗口相关
     QList<QPointer<QDialog>> m_debugDialogs;                 // 存储所有debug窗口

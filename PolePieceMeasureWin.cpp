@@ -103,8 +103,8 @@ PolePieceMeasureWin::PolePieceMeasureWin(QWidget *parent)
       ui->btnRecoCloud->setIconSize(QSize(30, 40));
       
       QString fileName12= QCoreApplication::applicationDirPath() + "/icon/debug.png";
-      ui->btnebug->setIcon(QIcon(fileName12));   // 注意冒号+前缀
-      ui->btnebug->setIconSize(QSize(30, 40));
+      ui->btndebug_A->setIcon(QIcon(fileName12));   // 注意冒号+前缀
+      ui->btndebug_A->setIconSize(QSize(30, 40));
       
       QString fileName13 = QCoreApplication::applicationDirPath() + "/icon/debug.png";
       ui->btnTestShow->setIcon(QIcon(fileName13));   // 注意冒号+前缀
@@ -264,11 +264,18 @@ PolePieceMeasureWin::PolePieceMeasureWin(QWidget *parent)
 
     coefficients = pcl::ModelCoefficients::Ptr(new pcl::ModelCoefficients);
     source_cloud = pcl::PointCloud<pcl::PointXYZ>::Ptr(new pcl::PointCloud<pcl::PointXYZ>);
+    source_cloud_raw = pcl::PointCloud<pcl::PointXYZ>::Ptr(new pcl::PointCloud<pcl::PointXYZ>);
+    source_cloud_Roi = pcl::PointCloud<pcl::PointXYZ>::Ptr(new pcl::PointCloud<pcl::PointXYZ>);
+    roi_cloud_Roi = pcl::PointCloud<pcl::PointXYZ>::Ptr(new pcl::PointCloud<pcl::PointXYZ>);
+    roi_cloud_Roi_B = pcl::PointCloud<pcl::PointXYZ>::Ptr(new pcl::PointCloud<pcl::PointXYZ>);
     source_cloud_B = pcl::PointCloud<pcl::PointXYZ>::Ptr(new pcl::PointCloud<pcl::PointXYZ>);
+    source_cloud_raw_B = pcl::PointCloud<pcl::PointXYZ>::Ptr(new pcl::PointCloud<pcl::PointXYZ>);
+    source_cloud_Roi_B = pcl::PointCloud<pcl::PointXYZ>::Ptr(new pcl::PointCloud<pcl::PointXYZ>);
     up_Points_left = pcl::PointCloud<pcl::PointXYZRGB>::Ptr(new pcl::PointCloud<pcl::PointXYZRGB>);
     up_Points_right = pcl::PointCloud<pcl::PointXYZRGB>::Ptr(new pcl::PointCloud<pcl::PointXYZRGB>);
     down_Points = pcl::PointCloud<pcl::PointXYZRGB>::Ptr(new pcl::PointCloud<pcl::PointXYZRGB>);
-
+    m_Spot_Check_Shoulder_Point_A = pcl::PointCloud<pcl::PointXYZRGB>::Ptr(new pcl::PointCloud<pcl::PointXYZRGB>);//点检点云初始化
+    m_Spot_Check_Cloud_A = pcl::PointCloud<pcl::PointXYZ>::Ptr(new pcl::PointCloud<pcl::PointXYZ>);//点检点云初始化
   
     _ThreePoint2RGBcloud.RGB_left_Cloud = pcl::PointCloud<pcl::PointXYZRGB>::Ptr(new pcl::PointCloud<pcl::PointXYZRGB>);
     _ThreePoint2RGBcloud.RGB_right_Cloud = pcl::PointCloud<pcl::PointXYZRGB>::Ptr(new pcl::PointCloud<pcl::PointXYZRGB>);
@@ -510,6 +517,8 @@ void PolePieceMeasureWin::updateViewer(
              double cam_y = center_y - length * 10; // 适当提高摄像机高度
              double cam_z = center_z;
 
+            // ui->openGLWidget_Result->resetCameraToTop();   // 相机在 (centerX, centerY, maxZ + 4*length)，朝下看
+
              // 设置摄像机位置，焦点，up向量
              viewer->setCameraPosition(
                  cam_x, cam_y, cam_z,        // 摄像机位置在Y轴正方向
@@ -518,6 +527,7 @@ void PolePieceMeasureWin::updateViewer(
          }
          else
          {
+             //ui->openGLWidget_Result->resetCameraToTop();   // 相机在 (centerX, centerY, maxZ + 4*length)，朝下看
              // 默认视角：从Z轴正方向看向点云
              double cam_x = center_x;
              double cam_y = center_y;
@@ -553,7 +563,8 @@ void PolePieceMeasureWin::new_A_updateTable()
     }
     if (ID_NEW.size()==0)
     {
-        QMessageBox::warning(this, QStringLiteral("warning"),QStringLiteral( "未检出任何槽"));
+       // QMessageBox::warning(this, QStringLiteral("warning"),QStringLiteral( "未检出任何槽"));
+        RecordData(QStringLiteral("A未检出任何槽"), 1);
         return;
     }
     num_measure_A++;
@@ -797,7 +808,8 @@ void  PolePieceMeasureWin::new_B_updateTable()//更新表格显示
     }
     if (ID_NEW_B.size() == 0)
     {
-        QMessageBox::warning(this, QStringLiteral("warning"), QStringLiteral("未检出任何槽"));
+       // QMessageBox::warning(this, QStringLiteral("warning"), QStringLiteral("未检出任何槽"));
+        RecordData(QStringLiteral("B未检出任何槽"), 1); 
         return;
     }
     num_measure_B++;
@@ -1040,6 +1052,30 @@ void PolePieceMeasureWin::new_B_slotTableSelectionChanged()
     QModelIndexList selection = ui->tableFrame_B->selectionModel()->selectedRows();
     int selectionCount = selection.size();
 
+    // 先清除上一次添加的帧号标注
+    ui->openGLWidget_Result_B->removeAllText3D();
+
+    // 在一帧点云上方添加帧号3D文字（表格ID从0开始，显示时+1）
+    auto addFrameNumberLabel = [this](int frameId, const pcl::PointCloud<pcl::PointXYZ>::Ptr& frameCloud)
+    {
+        if (!frameCloud || frameCloud->empty())
+            return;
+
+        pcl::PointXYZ min_pt, max_pt;
+        pcl::getMinMax3D(*frameCloud, min_pt, max_pt);
+
+        double centerX = (min_pt.x + max_pt.x) * 0.5;
+        double centerY = (min_pt.y + max_pt.y) * 0.5;
+        double zOffset = std::max(0.2, 0.05 * static_cast<double>(max_pt.x - min_pt.x));
+        double textZ = static_cast<double>(max_pt.z) + zOffset;
+
+        ui->openGLWidget_Result_B->addText3D(
+            "frame_label_" + std::to_string(frameId),
+            std::to_string(frameId),
+            centerX, centerY, textZ,
+            22, 1.0f, 1.0f, 0.0f);
+    };
+
     if ((selectionCount == 0) || (ID_NEW_B.size() != 1 && selectionCount == ID_NEW_B.size()))
     {
         //ui->statusLabel->setAnimatedText(QStringLiteral("正在浏览全局识别结果，可从表格中选择单帧浏览"));
@@ -1052,6 +1088,16 @@ void PolePieceMeasureWin::new_B_slotTableSelectionChanged()
         else
         {
             updateViewer_B();
+        }
+
+        // 显示整个检测结果时，把所有帧的帧号都标注出来
+        const std::vector<pcl::PointCloud<pcl::PointXYZ>::Ptr>& allFrames =
+            separate_clouds_B.empty() ? source_separate_clouds_B : separate_clouds_B;
+        for (int i = 0; i < static_cast<int>(ID_NEW_B.size()); ++i)
+        {
+            int frameId = ID_NEW_B[i];
+            if (frameId >= 0 && frameId < static_cast<int>(allFrames.size()))
+                addFrameNumberLabel(frameId, allFrames[frameId]);
         }
         // 获取宽度阈值
         bool okWidth = false;
@@ -1142,6 +1188,10 @@ void PolePieceMeasureWin::new_B_slotTableSelectionChanged()
         {
             *show_source += *separate_clouds_B[ID_NEW_B[dataIndex]];
         }
+
+        // 在该帧点云上方标注帧号
+        if (ID_NEW_B[dataIndex] >= 0 && ID_NEW_B[dataIndex] < static_cast<int>(separate_clouds_B.size()))
+            addFrameNumberLabel(ID_NEW_B[dataIndex], separate_clouds_B[ID_NEW_B[dataIndex]]);
         //PolePieceMeasureWin::ThreePoint2RGBcloud threeRGBPoint;
         // 合并left点
         if (_ThreePoint2RGBcloud_B.RGB_left_Cloud && dataIndex < _ThreePoint2RGBcloud_B.RGB_left_Cloud->points.size())
@@ -1281,29 +1331,102 @@ void PolePieceMeasureWin::new_B_slotTableSelectionChanged()
 }
 void  PolePieceMeasureWin::TableFrame_Action_B(int idx_max)
 {
+    if (idx_max < 0 || idx_max >= static_cast<int>(ID_SELECT_B.size()) || idx_max >= static_cast<int>(_multifyRecognize_B.size()))
+        return;
+
+    const int frameId = ID_SELECT_B[idx_max];
+    if (frameId < 0 || frameId >= static_cast<int>(source_separate_clouds_B.size()) || !source_separate_clouds_B[frameId])
+        return;
+
     ui->Single_B_PointShow->clearCustomPoints();
     customPts_B.clear();
     customPts_bottom_B.clear();
-    customPts_B << QPointF(_multifyRecognize_B[ID_SELECT_B[idx_max]].leftShoulder.x, _multifyRecognize_B[ID_SELECT_B[idx_max]].leftShoulder.z)
-        << QPointF(_multifyRecognize_B[ID_SELECT_B[idx_max]].rightShoulder.x, _multifyRecognize_B[ID_SELECT_B[idx_max]].rightShoulder.z);
-    customPts_bottom_B << QPointF(_multifyRecognize_B[ID_SELECT_B[idx_max]].downShoulder.x, _multifyRecognize_B[ID_SELECT_B[idx_max]].downShoulder.z);
+    customPts_B << QPointF(_multifyRecognize_B[idx_max].leftShoulder.x, _multifyRecognize_B[idx_max].leftShoulder.z)
+        << QPointF(_multifyRecognize_B[idx_max].rightShoulder.x, _multifyRecognize_B[idx_max].rightShoulder.z);
+    customPts_bottom_B << QPointF(_multifyRecognize_B[idx_max].downShoulder.x, _multifyRecognize_B[idx_max].downShoulder.z);
     //显示单帧的时候先找到最低点那个位置的X值，然后将可以映射回原来的点云的序列号，然后根据序列号来截取ROI来进行显示；//separate_clouds
-    int index = qRound(_multifyRecognize_B[ID_SELECT_B[idx_max]].downShoulder.x / 0.003);
+    int index = qRound(_multifyRecognize_B[idx_max].downShoulder.x / (0.001* InfoSuanFa.editCloudShowDis.toFloat()));
     pcl::PointCloud<pcl::PointXYZ>::Ptr slice(new pcl::PointCloud<pcl::PointXYZ>);
     /*for (int i = index - 440; i < index + 440;++i)
     {
         roi_show->points.push_back(	separate_clouds[ID_SELECT[0]]->points[i]);
     }*/
-    std::size_t start = index - 45;
-    std::size_t end = index + 45;
-    slice->points.assign(source_separate_clouds_B[ID_SELECT_B[idx_max]]->points.begin() + start,
-        source_separate_clouds_B[ID_SELECT_B[idx_max]]->points.begin() + end);
+    const int pointCountsPointsPicture = InfoSuanFa.editSinglePointsPiture.toInt();
+    const int pointCount = static_cast<int>(source_separate_clouds_B[frameId]->points.size());
+    int start = std::max(0, index - pointCountsPointsPicture);
+    int end = std::min(pointCount, index + pointCountsPointsPicture);
+    if (start >= end)
+    {
+        ui->Single_B_PointShow->setPointCloud(slice);
+        return;
+    }
+    slice->points.assign(source_separate_clouds_B[frameId]->points.begin() + start,
+        source_separate_clouds_B[frameId]->points.begin() + end);
     slice->width = slice->points.size();
     slice->height = 1;
-    slice->is_dense = source_separate_clouds_B[ID_SELECT_B[idx_max]]->is_dense;
+    slice->is_dense = source_separate_clouds_B[frameId]->is_dense;
     ui->Single_B_PointShow->addCustomPoints(customPts_B, Qt::green, 5);
     ui->Single_B_PointShow->addCustomPoints(customPts_bottom_B, Qt::red, 5);
     ui->Single_B_PointShow->setPointCloud(slice);
+}
+
+void PolePieceMeasureWin::showSingleFrame3D_B(int idx_max)
+{
+    if (idx_max < 0 || idx_max >= static_cast<int>(ID_SELECT_B.size()) || idx_max >= static_cast<int>(ID_NEW_B.size()))
+        return;
+
+    //帧点云集（优先使用当前显示的分离点云，与表格点击保持一致）
+    const std::vector<pcl::PointCloud<pcl::PointXYZ>::Ptr>& frames =
+        separate_clouds_B.empty() ? source_separate_clouds_B : separate_clouds_B;
+
+    int frameId = ID_SELECT_B[idx_max];
+    if (frameId < 0 || frameId >= static_cast<int>(frames.size()) || !frames[frameId])
+        return;
+
+    //单帧原始点云
+    pcl::PointCloud<pcl::PointXYZ>::Ptr show_source(new pcl::PointCloud<pcl::PointXYZ>);
+    *show_source += *frames[frameId];
+
+    //肩点、最低点
+    pcl::PointCloud<pcl::PointXYZRGB>::Ptr show_left(new pcl::PointCloud<pcl::PointXYZRGB>);
+    pcl::PointCloud<pcl::PointXYZRGB>::Ptr show_right(new pcl::PointCloud<pcl::PointXYZRGB>);
+    pcl::PointCloud<pcl::PointXYZRGB>::Ptr show_down(new pcl::PointCloud<pcl::PointXYZRGB>);
+    if (_ThreePoint2RGBcloud_B.RGB_left_Cloud && idx_max < static_cast<int>(_ThreePoint2RGBcloud_B.RGB_left_Cloud->points.size()))
+        show_left->points.push_back(_ThreePoint2RGBcloud_B.RGB_left_Cloud->points[idx_max]);
+    if (_ThreePoint2RGBcloud_B.RGB_right_Cloud && idx_max < static_cast<int>(_ThreePoint2RGBcloud_B.RGB_right_Cloud->points.size()))
+        show_right->points.push_back(_ThreePoint2RGBcloud_B.RGB_right_Cloud->points[idx_max]);
+    if (_ThreePoint2RGBcloud_B.RGB_down_Cloud && idx_max < static_cast<int>(_ThreePoint2RGBcloud_B.RGB_down_Cloud->points.size()))
+        show_down->points.push_back(_ThreePoint2RGBcloud_B.RGB_down_Cloud->points[idx_max]);
+
+    show_left->width = show_left->points.size();
+    show_left->height = 1;
+    show_left->is_dense = true;
+
+    show_right->width = show_right->points.size();
+    show_right->height = 1;
+    show_right->is_dense = true;
+
+    show_down->width = show_down->points.size();
+    show_down->height = 1;
+    show_down->is_dense = true;
+
+    updateViewer_B(show_source, show_left, show_right, show_down);
+
+    //在该帧点云上方标注帧号（表格ID从0开始，显示时+1）
+    ui->openGLWidget_Result_B->removeAllText3D();
+
+    pcl::PointXYZ min_pt, max_pt;
+    pcl::getMinMax3D(*frames[frameId], min_pt, max_pt);
+    double centerX = (min_pt.x + max_pt.x) * 0.5;
+    double centerY = (min_pt.y + max_pt.y) * 0.5;
+    double zOffset = std::max(0.2, 0.05 * static_cast<double>(max_pt.x - min_pt.x));
+    double textZ = static_cast<double>(max_pt.z) + zOffset;
+
+    ui->openGLWidget_Result_B->addText3D(
+        "frame_label_" + std::to_string(frameId),
+        std::to_string(frameId + 1),
+        centerX, centerY, textZ,
+        22, 1.0f, 1.0f, 0.0f);
 }
 
 void PolePieceMeasureWin::new_slotTableSelectionChanged()
@@ -1313,6 +1436,30 @@ void PolePieceMeasureWin::new_slotTableSelectionChanged()
         };
     QModelIndexList selection = ui->tableFrame->selectionModel()->selectedRows();
     int selectionCount = selection.size();
+
+    // 先清除上一次添加的帧号标注
+    ui->openGLWidget_Result->removeAllText3D();
+
+    // 在一帧点云上方添加帧号3D文字（表格ID从0开始，显示时+1）
+    auto addFrameNumberLabel = [this](int frameId, const pcl::PointCloud<pcl::PointXYZ>::Ptr& frameCloud)
+    {
+        if (!frameCloud || frameCloud->empty())
+            return;
+
+        pcl::PointXYZ min_pt, max_pt;
+        pcl::getMinMax3D(*frameCloud, min_pt, max_pt);
+
+        double centerX = (min_pt.x + max_pt.x) * 0.5;
+        double centerY = (min_pt.y + max_pt.y) * 0.5;
+        double zOffset = std::max(0.2, 0.05 * static_cast<double>(max_pt.x - min_pt.x));
+        double textZ = static_cast<double>(max_pt.z) + zOffset;
+
+        ui->openGLWidget_Result->addText3D(
+            "frame_label_" + std::to_string(frameId),
+            std::to_string(frameId),
+            centerX, centerY, textZ,
+            22, 1.0f, 1.0f, 0.0f);
+    };
 
     if ((selectionCount == 0) || (ID_NEW.size() != 1 && selectionCount == ID_NEW.size()))
     {
@@ -1325,6 +1472,16 @@ void PolePieceMeasureWin::new_slotTableSelectionChanged()
         else
         {
             updateViewer(); 
+        }
+
+        // 显示整个检测结果时，把所有帧的帧号都标注出来
+        const std::vector<pcl::PointCloud<pcl::PointXYZ>::Ptr>& allFrames =
+            separate_clouds.empty() ? source_separate_clouds : separate_clouds;
+        for (int i = 0; i < static_cast<int>(ID_NEW.size()); ++i)
+        {
+            int frameId = ID_NEW[i];
+            if (frameId >= 0 && frameId < static_cast<int>(allFrames.size()))
+                addFrameNumberLabel(frameId, allFrames[frameId]);
         }
 
         // 获取宽度阈值
@@ -1416,6 +1573,10 @@ void PolePieceMeasureWin::new_slotTableSelectionChanged()
         {
             *show_source += *separate_clouds[ID_NEW[dataIndex]];
         }
+
+        // 在该帧点云上方标注帧号
+        if (ID_NEW[dataIndex] >= 0 && ID_NEW[dataIndex] < static_cast<int>(separate_clouds.size()))
+            addFrameNumberLabel(ID_NEW[dataIndex], separate_clouds[ID_NEW[dataIndex]]);
         //PolePieceMeasureWin::ThreePoint2RGBcloud threeRGBPoint;
         // 合并left点
         if (_ThreePoint2RGBcloud.RGB_left_Cloud && dataIndex < _ThreePoint2RGBcloud.RGB_left_Cloud->points.size())
@@ -1554,29 +1715,102 @@ void PolePieceMeasureWin::new_slotTableSelectionChanged()
 }
 void  PolePieceMeasureWin::TableFrame_Action(int idx_max)
 {
+    if (idx_max < 0 || idx_max >= static_cast<int>(ID_SELECT.size()) || idx_max >= static_cast<int>(_multifyRecognize.size()))
+        return;
+
+    const int frameId = ID_SELECT[idx_max];
+    if (frameId < 0 || frameId >= static_cast<int>(source_separate_clouds.size()) || !source_separate_clouds[frameId])
+        return;
+
     ui->Single_A_PointShow->clearCustomPoints();
     customPts.clear();
     customPts_bottom.clear();
-    customPts << QPointF(_multifyRecognize[ID_SELECT[idx_max]].leftShoulder.x, _multifyRecognize[ID_SELECT[idx_max]].leftShoulder.z) << QPointF(_multifyRecognize[ID_SELECT[idx_max]].rightShoulder.x, _multifyRecognize[ID_SELECT[idx_max]].rightShoulder.z);
-    customPts_bottom << QPointF(_multifyRecognize[ID_SELECT[idx_max]].downShoulder.x, _multifyRecognize[ID_SELECT[idx_max]].downShoulder.z);
+    customPts << QPointF(_multifyRecognize[idx_max].leftShoulder.x, _multifyRecognize[idx_max].leftShoulder.z) << QPointF(_multifyRecognize[idx_max].rightShoulder.x, _multifyRecognize[idx_max].rightShoulder.z);
+    customPts_bottom << QPointF(_multifyRecognize[idx_max].downShoulder.x, _multifyRecognize[idx_max].downShoulder.z);
     //显示单帧的时候先找到最低点那个位置的X值，然后将可以映射回原来的点云的序列号，然后根据序列号来截取ROI来进行显示；//separate_clouds
     //int index = qRound(_multifyRecognize[ID_SELECT[idx_max]].downShoulder.x / 0.003);JZW
-    int index = qRound(_multifyRecognize[ID_SELECT[idx_max]].downShoulder.x / (0.001 * InfoSuanFa.editCloudShowDis.toFloat()));
+    int index = qRound(_multifyRecognize[idx_max].downShoulder.x / (0.001 * InfoSuanFa.editCloudShowDis.toFloat()));
     pcl::PointCloud<pcl::PointXYZ>::Ptr slice(new pcl::PointCloud<pcl::PointXYZ>);
     /*for (int i = index - 440; i < index + 440;++i)
     {
         roi_show->points.push_back(	separate_clouds[ID_SELECT[0]]->points[i]);
     }*/
-    std::size_t start = index - 45;
-    std::size_t end = index + 45;
-    slice->points.assign(source_separate_clouds[ID_SELECT[idx_max]]->points.begin() + start,
-        source_separate_clouds[ID_SELECT[idx_max]]->points.begin() + end);
+    const int pointCountsPointsPicture = InfoSuanFa.editSinglePointsPiture.toInt();
+    const int pointCount = static_cast<int>(source_separate_clouds[frameId]->points.size());
+    int start = std::max(0, index - pointCountsPointsPicture);
+    int end = std::min(pointCount, index + pointCountsPointsPicture);
+    if (start >= end)
+    {
+        ui->Single_A_PointShow->setPointCloud(slice);
+        return;
+    }
+    slice->points.assign(source_separate_clouds[frameId]->points.begin() + start,
+        source_separate_clouds[frameId]->points.begin() + end);
     slice->width = slice->points.size();
     slice->height = 1;
-    slice->is_dense = source_separate_clouds[ID_SELECT[idx_max]]->is_dense;
+    slice->is_dense = source_separate_clouds[frameId]->is_dense;
     ui->Single_A_PointShow->addCustomPoints(customPts, Qt::green, 5);
     ui->Single_A_PointShow->addCustomPoints(customPts_bottom, Qt::red, 5);
     ui->Single_A_PointShow->setPointCloud(slice);
+}
+
+void PolePieceMeasureWin::showSingleFrame3D(int idx_max)
+{
+    if (idx_max < 0 || idx_max >= static_cast<int>(ID_SELECT.size()) || idx_max >= static_cast<int>(ID_NEW.size()))
+        return;
+
+    //帧点云集（优先使用当前显示的分离点云，与表格点击保持一致）
+    const std::vector<pcl::PointCloud<pcl::PointXYZ>::Ptr>& frames =
+        separate_clouds.empty() ? source_separate_clouds : separate_clouds;
+
+    int frameId = ID_SELECT[idx_max];
+    if (frameId < 0 || frameId >= static_cast<int>(frames.size()) || !frames[frameId])
+        return;
+
+    //单帧原始点云
+    pcl::PointCloud<pcl::PointXYZ>::Ptr show_source(new pcl::PointCloud<pcl::PointXYZ>);
+    *show_source += *frames[frameId];
+
+    //肩点、最低点
+    pcl::PointCloud<pcl::PointXYZRGB>::Ptr show_left(new pcl::PointCloud<pcl::PointXYZRGB>);
+    pcl::PointCloud<pcl::PointXYZRGB>::Ptr show_right(new pcl::PointCloud<pcl::PointXYZRGB>);
+    pcl::PointCloud<pcl::PointXYZRGB>::Ptr show_down(new pcl::PointCloud<pcl::PointXYZRGB>);
+    if (_ThreePoint2RGBcloud.RGB_left_Cloud && idx_max < static_cast<int>(_ThreePoint2RGBcloud.RGB_left_Cloud->points.size()))
+        show_left->points.push_back(_ThreePoint2RGBcloud.RGB_left_Cloud->points[idx_max]);
+    if (_ThreePoint2RGBcloud.RGB_right_Cloud && idx_max < static_cast<int>(_ThreePoint2RGBcloud.RGB_right_Cloud->points.size()))
+        show_right->points.push_back(_ThreePoint2RGBcloud.RGB_right_Cloud->points[idx_max]);
+    if (_ThreePoint2RGBcloud.RGB_down_Cloud && idx_max < static_cast<int>(_ThreePoint2RGBcloud.RGB_down_Cloud->points.size()))
+        show_down->points.push_back(_ThreePoint2RGBcloud.RGB_down_Cloud->points[idx_max]);
+
+    show_left->width = show_left->points.size();
+    show_left->height = 1;
+    show_left->is_dense = true;
+
+    show_right->width = show_right->points.size();
+    show_right->height = 1;
+    show_right->is_dense = true;
+
+    show_down->width = show_down->points.size();
+    show_down->height = 1;
+    show_down->is_dense = true;
+
+    updateViewer(show_source, show_left, show_right, show_down);
+
+    //在该帧点云上方标注帧号（表格ID从0开始，显示时+1）
+    ui->openGLWidget_Result->removeAllText3D();
+
+    pcl::PointXYZ min_pt, max_pt;
+    pcl::getMinMax3D(*frames[frameId], min_pt, max_pt);
+    double centerX = (min_pt.x + max_pt.x) * 0.5;
+    double centerY = (min_pt.y + max_pt.y) * 0.5;
+    double zOffset = std::max(0.2, 0.05 * static_cast<double>(max_pt.x - min_pt.x));
+    double textZ = static_cast<double>(max_pt.z) + zOffset;
+
+    ui->openGLWidget_Result->addText3D(
+        "frame_label_" + std::to_string(frameId),
+        std::to_string(frameId + 1),
+        centerX, centerY, textZ,
+        22, 1.0f, 1.0f, 0.0f);
 }
 
 
@@ -1786,10 +2020,49 @@ PolePieceMeasureWin::~PolePieceMeasureWin()
     }
     cameraTaskThreads.clear();
 
+    // 先停工作线程并断开信号，再释放对象，避免线程运行中访问已销毁的窗口
+    if (_callOneTimes != nullptr)
+    {
+        disconnect(_callOneTimes, nullptr, this, nullptr);
+        _callOneTimes->requestInterruption();
+        if (!_callOneTimes->wait(3000))
+        {
+            _callOneTimes->terminate();
+            _callOneTimes->wait(1000);
+        }
+        delete _callOneTimes;
+        _callOneTimes = nullptr;
+    }
+    if (_callOneTimes_B != nullptr)
+    {
+        disconnect(_callOneTimes_B, nullptr, this, nullptr);
+        _callOneTimes_B->requestInterruption();
+        if (!_callOneTimes_B->wait(3000))
+        {
+            _callOneTimes_B->terminate();
+            _callOneTimes_B->wait(1000);
+        }
+        delete _callOneTimes_B;
+        _callOneTimes_B = nullptr;
+    }
+    if (plc != nullptr)
+    {
+        disconnect(plc, nullptr, this, nullptr);
+        plc->stopPlcPolling();
+        delete plc;
+        plc = nullptr;
+    }
+
+    delete CommunicateUi;
+    CommunicateUi = nullptr;
     delete ui; delete ParamUi;
       delete DataExcelUi;
+    ParamUi = nullptr;
+    DataExcelUi = nullptr;
     delete excelDialog;
+    excelDialog = nullptr;
     delete ParametersDialog;
+    ParametersDialog = nullptr;
     delete m_chartView_A_Depth;
     delete m_chartView_A_Width;
     delete m_chartView_B_Depth;

@@ -900,7 +900,7 @@ QPushButton:disabled {
      </widget>
     </item>
     <item row="0" column="10">
-     <widget class="QPushButton" name="btnebug">
+     <widget class="QPushButton" name="btndebug_A">
       <property name="minimumSize">
        <size>
         <width>122</width>

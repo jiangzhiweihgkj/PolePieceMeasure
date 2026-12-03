@@ -103,7 +103,7 @@ kStatus kCall onData(void* ctx, void* sys, void* dataset)
 			}
 		}
 		pcl::PointCloud<pcl::PointXYZ>::Ptr clouds(new pcl::PointCloud<pcl::PointXYZ>);
-		cloudsResult = pcl::PointCloud<pcl::PointXYZ>::Ptr(new pcl::PointCloud<pcl::PointXYZ>);
+		cloudsResult = pcl::make_shared<pcl::PointCloud<pcl::PointXYZ>>();
 		clouds = collectCloudPoint;
 		cloudsResult = collectCloudPoint; 
 		_threadstatus = CallOneTimes::SYS_CALIBRATE_SAVE;
@@ -115,7 +115,7 @@ kStatus kCall onData(void* ctx, void* sys, void* dataset)
 }
 
  
-CallOneTimes::CallOneTimes(void)
+CallOneTimes::CallOneTimes()
 { 
 	if (m_sock == nullptr)
 	{
@@ -129,7 +129,7 @@ CallOneTimes::CallOneTimes(void)
 	}
 	connect(m_timer, &QTimer::timeout, this, &CallOneTimes::onTimeout);// 构造函数里  
  }
-CallOneTimes::~CallOneTimes(void)
+CallOneTimes::~CallOneTimes()
 {
 
 }
@@ -157,7 +157,7 @@ pcl::PointCloud<pcl::PointXYZ>::Ptr CallOneTimes::SaveAcquireImage()
 		{
 			pcl::PointXYZ point;
 			point.x = static_cast<float>(j * nWidth* fXScale);
-			point.y = static_cast<float>(i * 0.2);
+			point.y = static_cast<float>(i * Get3DShowDistance);//d=v/f
  			point.z = static_cast<float>(*pData);
 			pData++;
  			collectCloudPoint->push_back(point);
@@ -193,16 +193,17 @@ void CallOneTimes::run()
 			{
 				emit onsendStatus(QStringLiteral("注册图像回调失败"));
 				ThreadStatus = CallOneTimes::SYS_NOWORK;
+				break;
 			}
 			// start Gocator sensor
 			if ((status = GoSystem_Start(system)) != kOK)
 			{
- 				emit onsendStatus(QStringLiteral("开始采集失败"));
+ 				emit onsendStatus(QStringLiteral("A相机开始采集失败"));
 				ThreadStatus = CallOneTimes::SYS_NOWORK;
 			}
 			else
 			{
-				emit onsendStatus(QStringLiteral("开始采集"));
+				emit onsendStatus(QStringLiteral("A相机开始采集成功"));
 
 			}
 			ThreadStatus = CallOneTimes::SYS_NOWORK;
@@ -212,17 +213,18 @@ void CallOneTimes::run()
 		{
  			if ((status = GoSystem_Stop(system)) != kOK)
 			{
- 				emit onsendStatus(QStringLiteral("停止采集失败"));
-				return;
-			}
-			emit onsendStatus(QStringLiteral("停止采集"));
+ 				emit onsendStatus(QStringLiteral("A相机停止采集失败"));
+				ThreadStatus = CallOneTimes::SYS_NOWORK;
+				break;
+			}else
+			emit onsendStatus(QStringLiteral("A相机停止采集成功"));
 			ThreadStatus = CallOneTimes::SYS_NOWORK;
 		}
 		    break;
 		case CallOneTimes::SYS_CALIBRATE_SAVE:
 		{ 
 			CreateWorkDir(_callOneTimesMainWork);
-			cloudsResultDeal = pcl::PointCloud<pcl::PointXYZ>::Ptr(new pcl::PointCloud<pcl::PointXYZ>); 
+			cloudsResultDeal =pcl::make_shared<pcl::PointCloud<pcl::PointXYZ>>(); 
 			QString path = SavePath + QStringLiteral("/") + QStringLiteral("1.ply");
 			int result = pcl::io::savePLYFileBinary(path.toStdString(), *cloudsResult);
 			cloudsResultDeal = cloudsResult; 

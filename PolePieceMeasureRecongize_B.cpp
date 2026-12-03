@@ -29,38 +29,47 @@ PolePieceMeasureWin::ThreePoint PolePieceMeasureWin::YIJie_B(pcl::PointCloud<pcl
 	//if ((yijieCloud->points[0].z - yijieCloud->points[down_idx].z) / (yijieCloud->points[0].x - yijieCloud->points[down_idx].x)>-0.005)//-0.084
 	bool ok = false;
 	float didianThreshold = InfoSuanFa.editGaoDuChaThreshold.toFloat(); //ui->editbottom->text().toFloat(&ok);
+
+	int downIndexThreshold = ParamUi->editBottomIndex->text().toInt();
+	int LeftIndexThreshold = ParamUi->editLeftShoulderIndex->text().toInt();
+	int RightIndexThreshold = ParamUi->editRightShoulderIndex->text().toInt();
+
 	if ((nihe_cloud_B->points[0].z - nihe_cloud_B->points[down_idx].z) < didianThreshold)//-0.008
 	{
 		down_point = yijieCloud->points[down_idx];
 		down_point.z = 0;
+		sandian_suoyin_B.down_index.push_back(down_idx);
+		single_threePoint_B.downShoulder = down_point;
 	}
 	else
 	{
-		if (down_idx < 2)
+		if (down_idx < downIndexThreshold)
 		{
-			down_idx = 2;
+			down_idx = downIndexThreshold;
+			LeftMostIndex_B = true;
+			return PolePieceMeasureWin::ThreePoint();
 		}
 		int max_index = -1;
-		if (down_idx > nihe_cloud_B->points.size() - 2)
-		//if (down_idx > 178)
+		if (down_idx > nihe_cloud_B->points.size() - downIndexThreshold)//if (down_idx > 178)
 		{
-			max_index = nihe_cloud_B->points.size() - 1;
-			//max_index = 179;
+			max_index = nihe_cloud_B->points.size() - (downIndexThreshold-1);//max_index = 179;
+			RightMostIndex_B = true;
+			return PolePieceMeasureWin::ThreePoint();
 		}
 		else
 		{
-			max_index = down_idx + 2;
+			max_index = down_idx + downIndexThreshold;
 		}
 		//加一个二次定位的功能，那就是比较一下前面和后面的点的Z值，找Z值的最小值索引
 		std::vector<double> min_Z;
-		for (int i = down_idx - 2; i < max_index; i++)
+		for (int i = down_idx - downIndexThreshold; i < max_index; i++)
 		{
 			min_Z.push_back(yijieCloud->points[i].z);
 		}
 		double z_min = std::numeric_limits<double>::max();
 		int    i_min = -1;                 // 记录最小值对应的下标
 
-		for (int i = down_idx - 2; i < max_index; ++i)
+		for (int i = down_idx - downIndexThreshold; i < max_index; ++i)
 		{
 			double z = yijieCloud->points[i].z;
 			if (z < z_min)                 // 遇到更小的就更新
@@ -107,7 +116,7 @@ PolePieceMeasureWin::ThreePoint PolePieceMeasureWin::YIJie_B(pcl::PointCloud<pcl
 			left_idx = down_idx - std::distance(left_xielv.begin(), it);
 			left_2_bottom = down_idx - left_idx; // 左肩到底的索引差值
 
-			if (left_idx < 3)
+			if (left_idx < LeftIndexThreshold)
 			{
 				LeftMostIndex_B = true;
 				//left_idx = 0;
@@ -146,7 +155,7 @@ PolePieceMeasureWin::ThreePoint PolePieceMeasureWin::YIJie_B(pcl::PointCloud<pcl
 			{
 				right_idx = right_idx + 6;
 			}*/
-			if (right_idx > nihe_cloud_B->size() - 4)
+			if (right_idx > nihe_cloud_B->size() - RightIndexThreshold)
 				//if (right_idx==nihe_cloud->size()-1)
 			{
 				RightMostIndex_B = true;
@@ -238,17 +247,10 @@ bool PolePieceMeasureWin::multifyRecognize_B(std::vector< pcl::PointCloud<pcl::P
 {
 	if (multifyCloud.empty())
 	{
+		RecordData(QStringLiteral("B多帧点云为空"));
 		return false;
 	}
 	int sizenum = multifyCloud.size();
-	if (ui->checkbox_roi->isChecked())
-	{
-		sizenum = multifyCloud.size() - InfoSuanFa.editCheckThreshold.toInt();
-	}
-	else
-	{
-		sizenum = multifyCloud.size() - InfoSuanFa.editCheckThreshold.toInt();
-	}
 	std::vector<PolePieceMeasureWin::ThreePoint> vectorThreePoints_B;
 	vectorThreePoints_B.clear();
 	for (int i = 0; i < sizenum; ++i)
@@ -313,8 +315,8 @@ bool PolePieceMeasureWin::multifyRecognize_B(std::vector< pcl::PointCloud<pcl::P
 
 
 
-			int left_x_index = single_threePoint.leftShoulder.x / 0.003;
-			int right_x_index = single_threePoint.rightShoulder.x / 0.003;
+			int left_x_index = single_threePoint.leftShoulder.x / (0.001*InfoSuanFa.editCloudShowDis.toFloat());
+			int right_x_index = single_threePoint.rightShoulder.x / (0.001*InfoSuanFa.editCloudShowDis.toFloat());
 			pcl::PointCloud<pcl::PointXYZ>::Ptr ErCi_Calculate(new pcl::PointCloud<pcl::PointXYZ>);
 			ErCi_Calculate = separate_clouds_B[i];
 			std::vector<double> left_xielv;
@@ -385,6 +387,7 @@ bool PolePieceMeasureWin::multifyRecognize_B(std::vector< pcl::PointCloud<pcl::P
 	}
 	if (vectorThreePoints_B.empty())
 	{
+		RecordData(QStringLiteral("识别失败"), 1);
 		return false;//识别失败
 	}
 	_multifyRecognize_B = vectorThreePoints_B;
@@ -395,7 +398,7 @@ bool PolePieceMeasureWin::StartRecongize_B(pcl::PointCloud<pcl::PointXYZ>::Ptr s
 	Init_Clear_B();//后面再加上B这边需要初始化的量
 	int pinghuaxishu = InfoSuanFa.editPingHuaXiShu.toInt(); //ui->editPingHuaData->text().toInt();  
 	separate_clouds_B = separateCloud(source_cloud_B);
-
+	source_cloud_Roi_B = source_cloud_B;
 	_separateCloud_B = separateCloud(source_Cloud);//将一张带有多行点云分离成y值一致的单行点云 
 	bool multyResult_B = multifyRecognize_B(_separateCloud_B, pinghuaxishu);//多组点云循环依次执行 
 	return multyResult_B;
@@ -442,24 +445,22 @@ void PolePieceMeasureWin::on_btnRecoCloud_clicked()//导入点云B
 		return;
 	}
 	source_cloud_B = cloud; 
+	source_cloud_raw_B = source_cloud_B;   // 保存未裁剪的原始点云，供重复识别时重新裁剪
 	roi_cloud_B = pcl::PointCloud<pcl::PointXYZ>::Ptr(new pcl::PointCloud<pcl::PointXYZ>);
 	roiPercent_B = InfoSuanFa.editRoiPercent.toDouble();
-	centerPercent_B = InfoSuanFa.editCentrePoint.toDouble();
-	roi_cloud_B = roiAcquire(source_cloud_B, roiPercent_B, centerPercent_B);//划定一个ROI范围
+	centerPercent_B = InfoSuanFa.editCentrePoint_B.toDouble();
+	//roi_cloud_B = roiAcquire(source_cloud_B, roiPercent_B, centerPercent_B);//划定一个ROI范围
+	roi_cloud_B = slash_line_deal_A(source_cloud_B, roiPercent_B, centerPercent_B);//划定一个ROI范围
 	ui->tableFrame_B->clearContents();    // 清空单元格内容，表头不变
 	ui->tableFrame_B->setRowCount(0);    // 设置为0行，彻底清空内容，表头依然会显示
 	if (ui->checkbox_roi->isChecked())
 	{
-		//ui->openGLWidget_Result_B->setCameraUpVector(0,1,0);
-	 	ui->openGLWidget_Result_B->showPointCloud(roi_cloud_B);
-		//updateViewer_B(roi_cloud_B);
-	}
+ 	 	ui->openGLWidget_Result_B->showPointCloud(roi_cloud_B);
+ 	}
 	else
 	{
-		//ui->openGLWidget_Result_B->setCameraUpVector(0, 1, 0);
-		ui->openGLWidget_Result_B->showPointCloud(source_cloud_B);
-		//updateViewer_B(source_cloud_B);
-	}
+ 		ui->openGLWidget_Result_B->showPointCloud(source_cloud_B);
+ 	}
 	source_separate_clouds_B = separateCloud(source_cloud_B);  
 	//分离后的点云集
 	if (ui->checkBox_auto->isChecked())
@@ -473,38 +474,48 @@ void PolePieceMeasureWin::on_btnTestShow_clicked()//识别
 	 //show_Check_Result_OK_NG();
 	// tableAB_Show();
    //  Point_Show();
-	if (source_cloud_B->points.empty())
+	if (!source_cloud_B || source_cloud_B->points.empty())
 	{
-		QMessageBox::warning(this, QStringLiteral("Warning"), QStringLiteral("请加载点云B"));
+		QMessageBox::warning(this, QStringLiteral("Warning"), QStringLiteral("点云B为空"));
 		return;
 	}
 	iniSettingParam();
 	roiPercent_B = InfoSuanFa.editRoiPercent.toDouble();
-	centerPercent_B = InfoSuanFa.editCentrePoint.toDouble();
+	centerPercent_B = InfoSuanFa.editCentrePoint_B.toDouble();
+	auto sepToSingleCloud_B = separateCloud(source_cloud_raw_B && !source_cloud_raw_B->points.empty() ? source_cloud_raw_B : source_cloud_B);
+	int NumSourceCloud_B = static_cast<int>(sepToSingleCloud_B.size());
+	int startfram_B = ParamUi->editPointStartFram->text().toInt();
+	source_cloud_B = mergeRange(sepToSingleCloud_B, startfram_B, NumSourceCloud_B - ParamUi->editCheckThreshold->text().toInt() - 1);
+	source_separate_clouds_B = separateCloud(source_cloud_B);
 	for (int i = 0; i < 5; i++)
 	{
-		roi_cloud_B = pcl::PointCloud<pcl::PointXYZ>::Ptr(new pcl::PointCloud<pcl::PointXYZ>);
-		roi_cloud_B = roiAcquire(source_cloud_B, roiPercent_B, centerPercent_B);//划定一个ROI范围
+		RightMostIndex_B = false;
+		LeftMostIndex_B = false;
+		roi_cloud_B = pcl::make_shared<pcl::PointCloud<pcl::PointXYZ>>();//pcl::PointCloud<pcl::PointXYZ>::Ptr(new pcl::PointCloud<pcl::PointXYZ>);
+		//roi_cloud_B = roiAcquire(source_cloud_B, roiPercent_B, centerPercent_B);//划定一个ROI范围
+		roi_cloud_B = slash_line_deal_A(source_cloud_B, roiPercent_B, centerPercent_B);//划定一个ROI范围
+		roi_cloud_Roi_B = roi_cloud_B;
 		bool result = StartRecongize_B(roi_cloud_B);//改成void类型
 		//bool RightMostIndex = false;
 		if (RightMostIndex_B)
 		{
-			centerPercent_B = centerPercent_B + 5;
+			centerPercent_B = centerPercent_B + 0.5;
 		}
 
 		if (LeftMostIndex_B)
 		{
-			centerPercent_B = centerPercent_B - 5;
+			centerPercent_B = centerPercent_B - 0.5;
 		}
 		if (!RightMostIndex_B && !LeftMostIndex_B)
 		{
 			break;
 		}
 	}
-	if (Calucate_Width_Depth_B.m_width.size() < 80)
+	if (_multifyRecognize_B.empty() || ID_SELECT_B.empty() || separate_clouds_B.empty())
 	{
-		ui->Result_B->setText("NG");
-		ui->Result_B->setStyleSheet("color: rgb(255,0,0);");          // 红色 
+		ui->Result_B->setText(QStringLiteral("NG"));
+		ui->Result_B->setStyleSheet(QStringLiteral("color: rgb(255,0,0);"));          // ��ɫ 
+		RecordData(QStringLiteral("识别失败：未找到有效肩点"), 2);
 		return;
 	}
 	Result_B_Show();
@@ -551,33 +562,14 @@ void PolePieceMeasureWin::ShowThreeVectorPoint_B(ThreePoint2RGBcloud _ThreePoint
 {
 	if (ui->checkbox_roi->isChecked())
 	{
-		updateViewer_B(roi_cloud_B, _ThreePoint2RGBcloud.RGB_left_Cloud, _ThreePoint2RGBcloud.RGB_right_Cloud, _ThreePoint2RGBcloud.RGB_down_Cloud);
+		updateViewer_B(roi_cloud_Roi_B, _ThreePoint2RGBcloud.RGB_left_Cloud, _ThreePoint2RGBcloud.RGB_right_Cloud, _ThreePoint2RGBcloud.RGB_down_Cloud);
 	}
 	else
 	{
-		updateViewer_B(source_cloud_B, _ThreePoint2RGBcloud.RGB_left_Cloud, _ThreePoint2RGBcloud.RGB_right_Cloud, _ThreePoint2RGBcloud.RGB_down_Cloud);
+		updateViewer_B(source_cloud_Roi_B, _ThreePoint2RGBcloud.RGB_left_Cloud, _ThreePoint2RGBcloud.RGB_right_Cloud, _ThreePoint2RGBcloud.RGB_down_Cloud);
 	}
 }
-void PolePieceMeasureWin::on_btnStartCollectPoint_B_clicked()//开始采集
-{
-
-}
-void PolePieceMeasureWin::on_btnStopCollectPoint_B_clicked()//停止采集
-{
-	if (ParamUi->CameraConnectState->text() != QStringLiteral("connected"))
-	{
-		QMessageBox::warning(this, QStringLiteral("Tips"), QStringLiteral("A相机未连接"));
-		return;
-	}
-
-	if (ParamUi->CameraConnectState_B->text() != QStringLiteral("connected"))
-	{
-		QMessageBox::warning(this, QStringLiteral("Tips"), QStringLiteral("B相机未连接"));
-		return;
-	}
-	_callOneTimes->ThreadStatus = CallOneTimes::SYS_CAMERA_STOP_COLLECT;
-	_callOneTimes_B->ThreadStatus = CallOneTimes_B::SYS_CAMERA_STOP_COLLECT;
-}
+ 
 void PolePieceMeasureWin::updateViewer_B(
 	pcl::PointCloud<pcl::PointXYZ>::Ptr show_source_cloud ,
 	pcl::PointCloud<pcl::PointXYZRGB>::Ptr show_up_Points_left,
@@ -749,7 +741,7 @@ void PolePieceMeasureWin::Result_B_Show()//结果显示
 
 		double huancunjuli = _callOneTimes->class_A_B.Result_B.Number_CameraHuanCunDis;
 		send2DVisionCommand(QStringLiteral("3D2,RESULT,%1,%2,OK\r\n").arg(_callOneTimes->class_A_B.Result_B.Number_CameraCaptures).arg(huancunjuli)); QString path = CreateOkNgTimeDir(ParamUi->editOutPath->text(), true) + "/OK.ply";
-		int result = pcl::io::savePLYFileBinary(path.toStdString(), *source_cloud);
+		int result = pcl::io::savePLYFileBinary(path.toStdString(), *source_cloud_B);
 		if (result != 0)
 		{
 			RecordData(QStringLiteral("OK点云保存失败"), 2);
@@ -763,30 +755,42 @@ void PolePieceMeasureWin::Result_B_Show()//结果显示
 		_callOneTimes->class_A_B.State_B = CallOneTimes::SYS_RESULT_FEEDBACK; 
 		double huancunjuli = _callOneTimes->class_A_B.Result_B.Number_CameraHuanCunDis;
 		send2DVisionCommand(QStringLiteral("3D2,RESULT,%1,%2,NG\r\n").arg(_callOneTimes->class_A_B.Result_B.Number_CameraCaptures).arg(huancunjuli)); QString path = CreateOkNgTimeDir(ParamUi->editOutPath->text(), true) + "/OK.ply";
-		int result = pcl::io::savePLYFileBinary(path.toStdString(), *source_cloud);
+		int result = pcl::io::savePLYFileBinary(path.toStdString(), *source_cloud_B);
 		if (result != 0)
 		{
 			RecordData(QStringLiteral("OK点云保存失败"), 2);
 		}
 	}
 
-	customPts_B << QPointF(_multifyRecognize_B[ID_SELECT_B[idx_max]].leftShoulder.x, _multifyRecognize_B[ID_SELECT_B[idx_max]].leftShoulder.z)
-		<< QPointF(_multifyRecognize_B[ID_SELECT_B[idx_max]].rightShoulder.x, _multifyRecognize_B[ID_SELECT_B[idx_max]].rightShoulder.z);
-	customPts_bottom_B << QPointF(_multifyRecognize_B[ID_SELECT_B[idx_max]].downShoulder.x, _multifyRecognize_B[ID_SELECT_B[idx_max]].downShoulder.z);
-	//显示单帧的时候先找到最低点那个位置的X值，然后将可以映射回原来的点云的序列号，然后根据序列号来截取ROI来进行显示；//separate_clouds
-	int index = qRound(_multifyRecognize_B[ID_SELECT_B[idx_max]].downShoulder.x / 0.003);
-	pcl::PointCloud<pcl::PointXYZ>::Ptr slice(new pcl::PointCloud<pcl::PointXYZ>);
-	/*for (int i = index - 440; i < index + 440;++i)
+	if (_multifyRecognize_B.empty() || ID_SELECT_B.empty()
+		|| ID_SELECT_B[idx_max] < 0
+		|| ID_SELECT_B[idx_max] >= static_cast<int>(separate_clouds_B.size())
+		|| !separate_clouds_B[ID_SELECT_B[idx_max]])
 	{
-		roi_show->points.push_back(	separate_clouds[ID_SELECT[0]]->points[i]);
-	}*/
-	std::size_t start = index - 45;
-	std::size_t end = index + 45;
-	slice->points.assign(separate_clouds_B[ID_SELECT_B[idx_max]]->points.begin() + start,
-		separate_clouds_B[ID_SELECT_B[idx_max]]->points.begin() + end);
+		ui->Single_B_PointShow->clearCustomPoints();
+		return;
+	}
+	customPts_B << QPointF(_multifyRecognize_B[idx_max].leftShoulder.x, _multifyRecognize_B[idx_max].leftShoulder.z)
+		<< QPointF(_multifyRecognize_B[idx_max].rightShoulder.x, _multifyRecognize_B[idx_max].rightShoulder.z);
+	customPts_bottom_B << QPointF(_multifyRecognize_B[idx_max].downShoulder.x, _multifyRecognize_B[idx_max].downShoulder.z);
+	//��ʾ��֡��ʱ�����ҵ���͵��Ǹ�λ�õ�Xֵ��Ȼ�󽫿���ӳ���ԭ���ĵ��Ƶ����кţ�Ȼ��������к�����ȡROI��������ʾ��//separate_clouds
+	int index = qRound(_multifyRecognize_B[idx_max].downShoulder.x / (0.001* InfoSuanFa.editCloudShowDis.toFloat()));
+	pcl::PointCloud<pcl::PointXYZ>::Ptr slice(new pcl::PointCloud<pcl::PointXYZ>);
+	const int frameId = ID_SELECT_B[idx_max];
+	const int pointCountsPointsPicture = InfoSuanFa.editSinglePointsPiture.toInt();
+	const int pointCount = static_cast<int>(separate_clouds_B[frameId]->points.size());
+	const int start = std::max(0, index - pointCountsPointsPicture);
+	const int end = std::min(pointCount, index + pointCountsPointsPicture);
+	if (start >= end)
+	{
+		ui->Single_B_PointShow->setPointCloud(slice);
+		return;
+	}
+	slice->points.assign(separate_clouds_B[frameId]->points.begin() + start,
+		separate_clouds_B[frameId]->points.begin() + end);
 	slice->width = slice->points.size();
 	slice->height = 1;
-	slice->is_dense = separate_clouds_B[ID_SELECT_B[idx_max]]->is_dense;
+	slice->is_dense = separate_clouds_B[frameId]->is_dense;
 	ui->Single_B_PointShow->addCustomPoints(customPts_B, Qt::green, 5);
 	ui->Single_B_PointShow->addCustomPoints(customPts_bottom_B, Qt::red, 5);
 	ui->Single_B_PointShow->setPointCloud(slice);
@@ -970,6 +974,7 @@ void  PolePieceMeasureWin::onslotReceiveCloud_B()
 
 	cloud = _callOneTimes_B->cloudsResultDeal;
 	source_cloud_B = cloud;
+	source_cloud_raw_B = source_cloud_B;   // 保存未裁剪的原始点云，供重复识别时重新裁剪
 	separate_clouds_B = separateCloud(source_cloud_B);
 	source_separate_clouds_B = separateCloud(source_cloud_B);
 	//std::sort(cloud->points.begin(), cloud->points.end(),
@@ -995,5 +1000,14 @@ void  PolePieceMeasureWin::onslotReceiveCloud_B()
 }
 void  PolePieceMeasureWin::onReceiveStatus_B(QString content)
 {
+	if (content.contains(QStringLiteral("B相机开始采集成功")))
+	{
+		//需要给PLC发送开始检测完成信号void Communication::setCamera1Command(float startValue, float resultValue)
+		plc->setCamera1Command(10, 0);
+	}
+	else if (content.contains(QStringLiteral("B相机开始采集失败")))
+	{
+		plc->setCamera1Command(11, 0);
+	}
 	RecordData((QStringLiteral("B:")+content),1);
 }

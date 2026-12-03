@@ -957,13 +957,11 @@ void PolePieceMeasureWin::setHeaderText(QGraphicsTextItem* m_headerText, const Q
 void PolePieceMeasureWin::initIniSettingParam()//加载设置参数
 {
     //通信界面参数设置
-    if(CommunicateDialog==nullptr)
-    CommunicateDialog = new QDialog(this);//#include "ui_DataExcel.h" 
-    if(CommunicateUi==nullptr)
-    CommunicateUi = new Ui::CommunicateClass();
-    CommunicateUi->setupUi(CommunicateDialog);
-    //if (!m_commDialogInited1)
-    { 
+    if (CommunicateDialog == nullptr)
+    {
+        CommunicateDialog = new QDialog(this);//#include "ui_DataExcel.h" 
+        CommunicateUi = new Ui::CommunicateClass();
+        CommunicateUi->setupUi(CommunicateDialog);
         connect(CommunicateUi->btnConnectServer, &QPushButton::clicked, this, [this]() {
             iniSettingParam();
             on_btnConnectServer_clicked();
@@ -979,18 +977,31 @@ void PolePieceMeasureWin::initIniSettingParam()//加载设置参数
         m_commDialogInited1 = true;
     }
     //表格数据显示
-    if(excelDialog==nullptr)
-    excelDialog = new QDialog(this);//#include "ui_DataExcel.h" 
-    if(DataExcelUi==nullptr)
-    DataExcelUi = new Ui::DataExcelClass();
-    DataExcelUi->setupUi(excelDialog);
+    if (excelDialog == nullptr)
+    {
+        excelDialog = new QDialog(this);//#include "ui_DataExcel.h" 
+        DataExcelUi = new Ui::DataExcelClass();
+        DataExcelUi->setupUi(excelDialog);
+    }
     /////////////////////////////参数设置界面
     QSettings ini(iniPath, QSettings::IniFormat);
-    if(ParametersDialog==nullptr)
-    ParametersDialog = new QDialog(this);
-    if(ParamUi==nullptr)
-    ParamUi = new Ui::SubWindowClass();
-    ParamUi->setupUi(ParametersDialog);
+    if (ParametersDialog == nullptr)
+    {
+        ParametersDialog = new QDialog(this);
+        ParamUi = new Ui::SubWindowClass();
+        ParamUi->setupUi(ParametersDialog);
+        // 取消按钮的默认按钮属性，避免在编辑框内按回车时误触发连接相机A等按钮
+        for (QPushButton* btn : ParametersDialog->findChildren<QPushButton*>())
+        {
+            btn->setAutoDefault(false);
+            btn->setDefault(false);
+        }
+    }
+    ParamUi->editSinglePointsPiture->setText(ini.value(QStringLiteral("SettingParam/editSinglePointsPiture")).toString());
+    ParamUi->editPointStartFramNumSlade->setText(ini.value(QStringLiteral("SettingParam/editPointStartFramNumSlade")).toString());
+    ParamUi->editCycleLineAngle->setText(ini.value(QStringLiteral("SettingParam/editCycleLineAngle")).toString());
+    ParamUi->editLineSpaceDistance->setText(ini.value(QStringLiteral("SettingParam/editLineSpaceDistance")).toString());
+
     ParamUi->editCameraIP->setText(ini.value(QStringLiteral("SettingParam/editCameraIP")).toString());
     ParamUi->editCameraIP_B->setText(ini.value(QStringLiteral("SettingParam/editCameraIP_B")).toString());
     ParamUi->editOutPath->setText(ini.value(QStringLiteral("SettingParam/editOutPath")).toString());
@@ -999,6 +1010,7 @@ void PolePieceMeasureWin::initIniSettingParam()//加载设置参数
     ParamUi->editPLCPort->setText(ini.value(QStringLiteral("SettingParam/editPLCPort")).toString());
     ParamUi->editEdge->setText(ini.value(QStringLiteral("SettingParam/editEdge")).toString());
     ParamUi->editCheckThreshold->setText(ini.value(QStringLiteral("SettingParam/editCheckThreshold")).toString());
+    ParamUi->editCheck_Spot_Num->setText(ini.value(QStringLiteral("SettingParam/editCheck_Spot_Num")).toString());
     ParamUi->editROI->setText(ini.value(QStringLiteral("SettingParam/editROI")).toString());
     ParamUi->editPingHuaData->setText(ini.value(QStringLiteral("SettingParam/editPingHuaData")).toString());
     ParamUi->editROI_2->setText(ini.value(QStringLiteral("SettingParam/editROI_2")).toString());
@@ -1017,6 +1029,10 @@ void PolePieceMeasureWin::initIniSettingParam()//加载设置参数
     ParamUi->editCloudShowDis->setText(ini.value(QStringLiteral("SettingParam/editCloudShowDis")).toString());
     ParamUi->editRadius->setText(ini.value(QStringLiteral("SettingParam/editRadius")).toString());//左肩点斜率控制
     ParamUi->editTorlance->setText(ini.value(QStringLiteral("SettingParam/editTorlance")).toString());//右肩点斜率控制
+
+    ParamUi->editBottomIndex->setText(ini.value(QStringLiteral("SettingParam/editBottomIndex")).toString());//右肩点斜率控制
+    ParamUi->editLeftShoulderIndex->setText(ini.value(QStringLiteral("SettingParam/editLeftShoulderIndex")).toString());//右肩点斜率控制
+    ParamUi->editRightShoulderIndex->setText(ini.value(QStringLiteral("SettingParam/editRightShoulderIndex")).toString());//右肩点斜率控制
 
     DataExcelUi->editPath_A->setText(ini.value(QStringLiteral("SettingParam/editPath_A")).toString());
     DataExcelUi->editPath_B->setText(ini.value(QStringLiteral("SettingParam/editPath_B")).toString());
@@ -1077,11 +1093,18 @@ void PolePieceMeasureWin::iniSettingParam()//加载设置参数
         InfoPLC.PLC_PORT = ParamUi->editPLCPort->text();
         InfoPLC.PLCConnectState = ParamUi->PLCConnectState->text();
 
+        InfoSuanFa.editSinglePointsPiture = ParamUi->editSinglePointsPiture->text();
+        InfoSuanFa.editPointStartFramNumSlade = ParamUi->editPointStartFramNumSlade->text();
+        InfoSuanFa.editCycleLineAngle = ParamUi->editCycleLineAngle->text();
+        InfoSuanFa.editLineSpaceDistance = ParamUi->editLineSpaceDistance->text();
+
         InfoSuanFa.editEdge = ParamUi->editEdge->text();
         InfoSuanFa.editCheckThreshold = ParamUi->editCheckThreshold->text();
+        InfoSuanFa.editCheck_Spot_Num = ParamUi->editCheck_Spot_Num->text();
         InfoSuanFa.editRoiPercent = ParamUi->editROI->text();
         InfoSuanFa.editPingHuaXiShu = ParamUi->editPingHuaData->text();
-        InfoSuanFa.editCentrePoint = ParamUi->editROI_2->text();
+        InfoSuanFa.editCentrePoint_A = ParamUi->editROI_2->text();
+        InfoSuanFa.editCentrePoint_B = ParamUi->editROI_2->text();
         InfoSuanFa.editGaoDuChaThreshold = ParamUi->editbottom->text();
         InfoSuanFa.editCloudShowDis = ParamUi->editCloudShowDis->text();
         InfoSuanFa.editDetectedDepthMin = ParamUi->editDetectedDepthMin->text();
@@ -1105,6 +1128,12 @@ void PolePieceMeasureWin::destroySettingParam()//保存设置参数
 {
     QSettings ini(iniPath, QSettings::IniFormat); 
 
+    ini.setValue(QStringLiteral("SettingParam/editSinglePointsPiture"), ParamUi->editSinglePointsPiture->text());
+    ini.setValue(QStringLiteral("SettingParam/editPointStartFramNumSlade"), ParamUi->editPointStartFramNumSlade->text());
+    ini.setValue(QStringLiteral("SettingParam/editCycleLineAngle"), ParamUi->editCycleLineAngle->text());
+    ini.setValue(QStringLiteral("SettingParam/editLineSpaceDistance"), ParamUi->editLineSpaceDistance->text());
+
+
     ini.setValue(QStringLiteral("SettingParam/editOutPath"), ParamUi->editOutPath->text());
     ini.setValue(QStringLiteral("SettingParam/editOutPath_Result"), ParamUi->editOutPath_Result->text());
     ini.setValue(QStringLiteral("SettingParam/editCameraIP"), ParamUi->editCameraIP->text());
@@ -1113,6 +1142,7 @@ void PolePieceMeasureWin::destroySettingParam()//保存设置参数
     ini.setValue(QStringLiteral("SettingParam/editPLCPort"), ParamUi->editPLCPort->text());
     ini.setValue(QStringLiteral("SettingParam/editEdge"), ParamUi->editEdge->text());
     ini.setValue(QStringLiteral("SettingParam/editCheckThreshold"), ParamUi->editCheckThreshold->text());
+    ini.setValue(QStringLiteral("SettingParam/editCheck_Spot_Num"), ParamUi->editCheck_Spot_Num->text());
     ini.setValue(QStringLiteral("SettingParam/editROI"), ParamUi->editROI->text());
     ini.setValue(QStringLiteral("SettingParam/editPingHuaData"), ParamUi->editPingHuaData->text());
     ini.setValue(QStringLiteral("SettingParam/editROI_2"), ParamUi->editROI_2->text());
@@ -1133,12 +1163,19 @@ void PolePieceMeasureWin::destroySettingParam()//保存设置参数
     ini.setValue(QStringLiteral("SettingParam/editRadius"), ParamUi->editRadius->text());//左肩点斜率
     ini.setValue(QStringLiteral("SettingParam/editTorlance"), ParamUi->editTorlance->text());//右肩点斜率
 
+    ini.setValue(QStringLiteral("SettingParam/editBottomIndex"), ParamUi->editBottomIndex->text());//最低点索引
+    ini.setValue(QStringLiteral("SettingParam/editLeftShoulderIndex"), ParamUi->editLeftShoulderIndex->text());//左肩点索引：
+    ini.setValue(QStringLiteral("SettingParam/editRightShoulderIndex"), ParamUi->editRightShoulderIndex->text());//右肩点索引：
+
 	//表格数据显示路径
     ini.setValue(QStringLiteral("SettingParam/editPath_A"), DataExcelUi->editPath_A->text());
     ini.setValue(QStringLiteral("SettingParam/editPath_B"), DataExcelUi->editPath_B->text());
 	//通信界面INI参数设置
     ini.setValue(QStringLiteral("SettingParam/editServerIP"), CommunicateUi->editServerIP->text());
     ini.setValue(QStringLiteral("SettingParam/editServerPort"), CommunicateUi->editServerPort->text());
+
+    InfoSuanFa.editCycleLineAngle = ParamUi->editCycleLineAngle->text();
+    InfoSuanFa.editLineSpaceDistance = ParamUi->editLineSpaceDistance->text();
 
     InfoSuanFa.editRadius = ParamUi->editRadius->text();
     InfoSuanFa.editTorlance = ParamUi->editTorlance->text();
@@ -1158,9 +1195,11 @@ void PolePieceMeasureWin::destroySettingParam()//保存设置参数
 
     InfoSuanFa.editEdge = ParamUi->editEdge->text();
     InfoSuanFa.editCheckThreshold = ParamUi->editCheckThreshold->text();
+    InfoSuanFa.editCheck_Spot_Num = ParamUi->editCheck_Spot_Num->text();
     InfoSuanFa.editRoiPercent = ParamUi->editROI->text();
     InfoSuanFa.editPingHuaXiShu = ParamUi->editPingHuaData->text();
-    InfoSuanFa.editCentrePoint = ParamUi->editROI_2->text();
+    InfoSuanFa.editCentrePoint_A = ParamUi->editROI_2->text();
+    InfoSuanFa.editCentrePoint_B = ParamUi->editROI_2->text();
     InfoSuanFa.editGaoDuChaThreshold = ParamUi->editbottom->text();
     InfoSuanFa.editCloudShowDis = ParamUi->editCloudShowDis->text();
     InfoSuanFa.editDetectedDepthMin = ParamUi->editDetectedDepthMin->text();
@@ -1226,8 +1265,20 @@ void PolePieceMeasureWin::on_btnSetting_clicked()//设置
     connect(ParamUi->btnParamRead, &QPushButton::clicked,this, &PolePieceMeasureWin::onBtnParamReadClicked, Qt::UniqueConnection);  
 	connect(ParamUi->btnStartCollectPoint, &QPushButton::clicked, this, &PolePieceMeasureWin::onbtnStartCollectPointClicked, Qt::UniqueConnection);
 	connect(ParamUi->btnStopCollectPoint, &QPushButton::clicked, this, &PolePieceMeasureWin::onbtnStopCollectPointClicked, Qt::UniqueConnection); 
+   
+	connect(ParamUi->btnStartCollectPoint_B, &QPushButton::clicked, this, &PolePieceMeasureWin::onbtnStartCollectPointClicked_B, Qt::UniqueConnection);
+	connect(ParamUi->btnStopCollectPoint_B, &QPushButton::clicked, this, &PolePieceMeasureWin::onbtnStopCollectPointClicked_B, Qt::UniqueConnection); 
+   
     connect(ParamUi->btnSavePoint, &QPushButton::clicked,  this, &PolePieceMeasureWin::onbtnSavePointClicked, Qt::UniqueConnection); 
-    ParametersDialog->show();
+    connect(ParamUi->btnCheck_Spot, &QPushButton::clicked,  this, &PolePieceMeasureWin::on_btnCheck_Spot_clicked, Qt::UniqueConnection);//点检
+    if (ParametersDialog->isMinimized() || ParametersDialog->isMaximized())
+    {
+        ParametersDialog->showNormal();
+    }
+    else
+    {
+        ParametersDialog->show();
+    }
     ParametersDialog->raise();
     ParametersDialog->activateWindow();
      
@@ -1242,6 +1293,16 @@ void PolePieceMeasureWin::onbtnStartCollectPointClicked()
 {
     iniSettingParam();
     on_btnStartCollectPoint_clicked();
+}
+void PolePieceMeasureWin::onbtnStopCollectPointClicked_B()
+{
+    iniSettingParam();
+    on_btnStopCollectPoint_B_clicked();
+}
+void PolePieceMeasureWin::onbtnStartCollectPointClicked_B()
+{
+    iniSettingParam();
+    on_btnStartCollectPoint_B_clicked();
 }
 void PolePieceMeasureWin::onbtnDisConnectPLCClicked()
 {
@@ -1303,13 +1364,34 @@ void PolePieceMeasureWin::onBtnParamSaveClicked()
 }
 void PolePieceMeasureWin::on_btnSignIn_clicked()//登录
 { 
-    //使用堆分配对话框和 UI，避免栈对象生命周期问题
-    QDialog* loginDialog = new QDialog(this);
-    Ui::LogIn* loginUi = new Ui::LogIn();
+    if (LoginDialog != nullptr)
+    {
+        LoginUi->stackedWidget->setCurrentIndex(0);
+        if (LoginDialog->isMinimized() || LoginDialog->isMaximized())
+        {
+            LoginDialog->showNormal();
+        }
+        else
+        {
+            LoginDialog->show();
+        }
+        LoginDialog->raise();
+        LoginDialog->activateWindow();
+        return;
+    }
+
+    LoginDialog = new QDialog(this);
+    LoginUi = new Ui::LogIn();
+    QDialog* loginDialog = LoginDialog;
+    Ui::LogIn* loginUi = LoginUi;
     loginUi->setupUi(loginDialog);
     //基础配置
     loginDialog->setWindowTitle("Login");
     loginDialog->setWindowFlags(loginDialog->windowFlags() & ~Qt::WindowContextHelpButtonHint);
+    loginDialog->setWindowFlags(loginDialog->windowFlags()
+        | Qt::WindowMinimizeButtonHint
+        | Qt::WindowMaximizeButtonHint
+        | Qt::WindowCloseButtonHint);
     loginUi->stackedWidget->setCurrentIndex(0);
 
     // 密码初始化（从 ini 读取或设置默认）
@@ -1397,12 +1479,16 @@ void PolePieceMeasureWin::on_btnSignIn_clicked()//登录
         loginUi->editPassword->setEchoMode(QLineEdit::Password);
         });
 
-    //执行对话框，结束后自动释放内存
-    if (loginDialog->exec() == QDialog::Accepted) {
-        // 可扩展登录成功后的逻辑
+    if (loginDialog->isMinimized() || loginDialog->isMaximized())
+    {
+        loginDialog->showNormal();
     }
-    delete loginUi;
-    delete loginDialog;
+    else
+    {
+        loginDialog->show();
+    }
+    loginDialog->raise();
+    loginDialog->activateWindow();
 
 }
 
@@ -1414,7 +1500,8 @@ QString PolePieceMeasureWin::hashPassword(const QString& password) {
 }
 void PolePieceMeasureWin::onLogin()
 {
-
+    ui->btnCommunication->setEnabled(false);
+    ui->btnSetting->setEnabled(false);
 }
 void PolePieceMeasureWin::onLogout()
 {
@@ -1687,6 +1774,14 @@ void PolePieceMeasureWin::on_btnCommunication_clicked()//通信窗口
             iniSettingParam();
             on_btnReadPLCReister_clicked();
             });
+        connect(CommunicateUi->btnWriteReister, &QPushButton::clicked, this, [this]() {
+            iniSettingParam();
+            on_btnBatchWritePlc_clicked();
+            });
+        connect(CommunicateUi->btnReadReister, &QPushButton::clicked, this, [this]() {
+            iniSettingParam();
+            on_btnBatchReadPlc_clicked();
+            });
         m_commDialogInited = true;
     }
    /* connect(CommunicateUi->btnWriteReister, &QPushButton::clicked, [this]() {
@@ -1699,7 +1794,14 @@ void PolePieceMeasureWin::on_btnCommunication_clicked()//通信窗口
         });*/
         // 关键：保留 Dialog 特性，同时加上最小化按钮
    
-    CommunicateDialog->show();
+    if (CommunicateDialog->isMinimized() || CommunicateDialog->isMaximized())
+    {
+        CommunicateDialog->showNormal();
+    }
+    else
+    {
+        CommunicateDialog->show();
+    }
     CommunicateDialog->raise();
     CommunicateDialog->activateWindow();
  

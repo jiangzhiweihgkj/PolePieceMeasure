@@ -6,7 +6,7 @@
     roiPercent = std::max(1.0, std::min(roiPercent, 100.0)); // 限制1~100
 
     // 中心位置百分比 centerPercent
-    double centerPercent = InfoSuanFa.editCentrePoint.toDouble(); //ui->editROI_2->text().toDouble();
+    double centerPercent = InfoSuanFa.editCentrePoint_A.toDouble(); //ui->editROI_2->text().toDouble();
     centerPercent = std::max(0.0, std::min(centerPercent, 100.0)); // 限制0~100
 
     if (!cloud->empty())
@@ -690,11 +690,7 @@
          // 处理空向量的情况
          return -1;
      }
-     return 0;
-
-
-
-
+     return 0; 
  }
 
  // 计算两点之间的欧氏距离

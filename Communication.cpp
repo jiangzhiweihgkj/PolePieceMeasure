@@ -145,6 +145,7 @@ void Communication::run()
 			if (m_ip.isEmpty())
 			{
 				m_lastError = QStringLiteral("PLC IP 未设置");
+				emit sendCommunicateMessage(QStringLiteral("PLC连接失败：%1").arg(m_lastError)); 
 				QThread::msleep(500);
 				continue;
 			}

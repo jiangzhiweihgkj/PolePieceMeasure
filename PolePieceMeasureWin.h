@@ -64,7 +64,7 @@
 #include <QFile>
 #include "DataExcel.h"
 #include "ui_DataExcel.h"
-
+#include "Work.h"
   QT_CHARTS_USE_NAMESPACE
  // mainwindow.h
 QT_BEGIN_NAMESPACE
@@ -171,13 +171,17 @@ public:
      void onbtnConnectCameraClicked();
      void onbtnStopCollectPointClicked();     
      void onbtnStartCollectPointClicked();
+     void onbtnStopCollectPointClicked_B();     
+     void onbtnStartCollectPointClicked_B();
  private Q_SLOTS :
         void on_btnConnectCamera_clicked();//连接轮廓仪A
         void on_btnDisConnectCamera_clicked();//断开轮廓仪A
         void on_btnConnectCamera_B_clicked();//连接轮廓仪B
         void on_btnDisConnectCamera_B_clicked();//断开轮廓仪B
-        void on_btnStartCollectPoint_clicked();//开始采集
-        void on_btnStopCollectPoint_clicked();//开始采集
+        void on_btnStartCollectPoint_clicked();//开始采集A
+        void on_btnStopCollectPoint_clicked();//停止采集A
+        void on_btnStartCollectPoint_B_clicked();//开始采集B
+        void on_btnStopCollectPoint_B_clicked();//停止采集B
         void on_btnOutPutDirectory_clicked();//浏览
         void on_btnOutPutDirectory_Result_clicked();//浏览
         void on_btnSignIn_clicked();//登录
@@ -222,6 +226,9 @@ public:
 public:
     pcl::ModelCoefficients::Ptr coefficients; // 单帧的平面模型
     pcl::PointCloud<pcl::PointXYZ>::Ptr source_cloud;
+    pcl::PointCloud<pcl::PointXYZ>::Ptr source_cloud_raw; // 未裁剪的原始点云A（每次识别都从这里重新裁剪）
+    pcl::PointCloud<pcl::PointXYZ>::Ptr source_cloud_Roi;
+    pcl::PointCloud<pcl::PointXYZ>::Ptr source_cloud_Roi_B;
     std::vector<pcl::PointCloud<pcl::PointXYZ>::Ptr> separate_clouds; // 分离后的点云集
     std::vector<pcl::PointCloud<pcl::PointXYZ>::Ptr> source_separate_clouds; // 分离后的点云集
     std::vector<int> ID;  // 用来存储识别帧的索引
@@ -240,7 +247,7 @@ public:
 private Q_SLOTS:
     void on_btnLoadCloud_clicked();//导入点云
     void on_btnRecoCloud_clicked();//识别点云
-    void on_btnebug_clicked();//debug
+    void on_btndebug_A_clicked();//debug
     void on_btnSetting_clicked();//设置
     void on_btnCommunication_clicked();//通信窗口
 #pragma endregion
@@ -251,11 +258,15 @@ private Q_SLOTS:
     void  TableFrame_Action(int idx_max);
     void  TableFrame_Action_B(int idx_max);
 private:
+    void  showSingleFrame3D(int idx_max);//在3D视图显示单帧点云和帧号
+    void  showSingleFrame3D_B(int idx_max);//在3D视图显示单帧点云和帧号（B相机）
+    void  scrollTableToFrame(int idx_max);//播放时把表格A滚动到对应帧所在行
+    void  scrollTableToFrame_B(int idx_max);//播放时把表格B滚动到对应帧所在行
     QTimer* tablePlayTimer = nullptr;//A相机逐帧播放定时器
     QTimer* tablePlayTimer_B = nullptr;//B相机逐帧播放定时器
     int tablePlayIndex = 0;//当前播放到的帧位置
     int tablePlayIndex_B = 0;//当前播放到的帧位置
-#pragma region 点云处理5
+#pragma region 点云处理
     public:
         struct sandian_suoyin
         {
@@ -304,11 +315,12 @@ private:
        std::vector<PolePieceMeasureWin::ThreePoint> _multifyRecognize;
        std::vector<pcl::PointCloud<pcl::PointXYZ>::Ptr> _separateCloud;
        //直线拟合近似主方向 RANSC方法
-       pcl::PointCloud<pcl::PointXYZ>::Ptr nihe_Roate( pcl::PointCloud<pcl::PointXYZ>::Ptr inputCloud);
+       pcl::PointCloud<pcl::PointXYZ>::Ptr nihe_Roate(pcl::PointCloud<pcl::PointXYZ>::Ptr inputCloud);
        pcl::PointCloud<pcl::PointXYZ>::Ptr roi_cloud;// (new pcl::PointCloud<pcl::PointXYZ>);
+       pcl::PointCloud<pcl::PointXYZ>::Ptr roi_cloud_Roi;// (new pcl::PointCloud<pcl::PointXYZ>);
+       pcl::PointCloud<pcl::PointXYZ>::Ptr roi_cloud_Roi_B;// (new pcl::PointCloud<pcl::PointXYZ>);
        double roiPercent = 0.0;
-       // 中心位置百分比 centerPercent
-       double centerPercent = 0.0;
+       double centerPercent = 0.0;// 中心位置百分比 centerPercent
 #pragma endregion
 
 
@@ -320,6 +332,8 @@ public:
      void on_btnConnectPLC_clicked();//PLC 连接
      void on_btnWritePLCReister_clicked();//写入值
      void on_btnReadPLCReister_clicked();//读取值
+     void on_btnBatchWritePlc_clicked();//批量写入值
+     void on_btnBatchReadPlc_clicked();//批量读取值
      void slotReceiveOuMoRon(QVector<quint16> val);
 private Q_SLOTS:
      void onPlcSignalsUpdated();//每轮 PLC 信号读取完成后调用
@@ -389,12 +403,14 @@ private:
     QVector<QThread*> cameraTaskThreads;
 
     Ui::PolePieceMeasureWinClass *ui;
-    Ui::CommunicateClass*  CommunicateUi;
-    Ui::SubWindowClass* ParamUi; 
-    Ui::DataExcelClass* DataExcelUi;//表格ui
-    QDialog* CommunicateDialog;
-    QDialog* ParametersDialog;
-    QDialog* excelDialog;//表格
+    Ui::CommunicateClass*  CommunicateUi = nullptr;
+    Ui::SubWindowClass* ParamUi = nullptr; 
+    Ui::DataExcelClass* DataExcelUi = nullptr;//表格ui
+    Ui::LogIn* LoginUi = nullptr;
+    QDialog* CommunicateDialog = nullptr;
+    QDialog* ParametersDialog = nullptr;
+    QDialog* LoginDialog = nullptr;
+    QDialog* excelDialog = nullptr;//表格
     ZoomChartView* m_chartView_A_Depth = nullptr;   // 用来放图
     ZoomChartView* m_chartView_A_Width = nullptr;   // 用来放图
     ZoomChartView* m_chartView_B_Depth = nullptr;   // 用来放图
@@ -437,8 +453,14 @@ private:
          QString HMIConnectState;  //HMI连接状态 
      }InfoHMI; 
      struct {
+         QString editSinglePointsPiture;//斜线点云帧数
+         QString editPointStartFramNumSlade;//斜线点云帧数
+         QString editCycleLineAngle;//划线角度
+		 QString editLineSpaceDistance;//划线行间距(mm)
+         QString editCheck_Spot_Num;//点检帧数：
          QString editRoiPercent;//ROI相对宽度(%)：
-         QString editCentrePoint;//ROI焦点位置(%)：
+         QString editCentrePoint_A;//ROI焦点位置(%)：
+         QString editCentrePoint_B;//ROI焦点位置(%)：
          QString editPingHuaXiShu;//点云平滑系数
          QString editGaoDuChaThreshold;//高度差阈值(mm)
          QString editCloudShowDis;//点云间距(mm)
@@ -480,6 +502,7 @@ private:
              const pcl::PointCloud<pcl::PointXYZ>::Ptr& cloud, int half_w);
          pcl::ModelCoefficients::Ptr coefficients_B; // 单帧的平面模型
          pcl::PointCloud<pcl::PointXYZ>::Ptr source_cloud_B;//B面处理的原始点云
+         pcl::PointCloud<pcl::PointXYZ>::Ptr source_cloud_raw_B; // 未裁剪的原始点云B（每次识别都从这里重新裁剪）
          std::vector<pcl::PointCloud<pcl::PointXYZ>::Ptr> separate_clouds_B; // 原始ROI分离后的点云集
          std::vector<pcl::PointCloud<pcl::PointXYZ>::Ptr> source_separate_clouds_B; // 原始ROI分离后的点云集
           ThreePoint YIJie_B(pcl::PointCloud<pcl::PointXYZ>::Ptr  yijieCloud, int pinghuaxishu);//单独处理三节分成一节的情况
@@ -496,8 +519,8 @@ private:
 private Q_SLOTS:
     void  onReceiveStatus_B(QString);
     void  onslotReceiveCloud_B();
-    void on_btnStartCollectPoint_B_clicked();//开始采集
-    void on_btnStopCollectPoint_B_clicked();//停止采集
+    //void on_btnStartCollectPoint_B_clicked();//开始采集
+    //void on_btnStopCollectPoint_B_clicked();//停止采集
 #pragma endregion
 
 #pragma region 点云处理结果
@@ -595,17 +618,34 @@ private Q_SLOTS:
              pcl::PointCloud<pcl::PointXYZRGB>::Ptr show_up_Points_left = nullptr,
              pcl::PointCloud<pcl::PointXYZRGB>::Ptr show_up_Points_right = nullptr,
              pcl::PointCloud<pcl::PointXYZRGB>::Ptr show_down_Points = nullptr);
-         void  new_B_updateTable();//更新表格显示
+         void new_B_updateTable();//更新表格显示
          void Result_B_Show();//结果显示
          void Show_CurrentAB_Table_Show_B();
 
 private Q_SLOTS:
 #pragma endregion
 /*取图前发送POSITION*/
-#pragma region 按钮功能执行
+#pragma region 点检功能执行
      public:
-
+         pcl::PointCloud<pcl::PointXYZ>::Ptr m_Spot_Check_Cloud_A = nullptr;//点检点云
+         pcl::PointCloud<pcl::PointXYZRGB>::Ptr m_Spot_Check_Shoulder_Point_A = nullptr;//点检识别肩点点云
+         //点检最低点   先将点云排序然后取最低的前十位索引的点Z值求平均 得到最低Z值   
+         //点检高点     先以最低点的索引为基准，向前取二十点和向后取二十点，求
+         //点检块 宽度：50、80、120微米  深度：30、40、50微米
+         //需要将点检的点云取出来，
+		 pcl::PointCloud<pcl::PointXYZ>::Ptr Seperate_Spot_Check_Cloud_A( pcl::PointCloud<pcl::PointXYZ>::Ptr sr_cloud,int index);//点检分离后的点云
+         pcl::PointCloud<pcl::PointXYZ>::Ptr  mergeRange(const std::vector<pcl::PointCloud<pcl::PointXYZ>::Ptr>& sep_cloud,
+             int min_index, int max_index);
 private Q_SLOTS:
+          void on_btnCheck_Spot_clicked();		  
+          pcl::PointCloud<pcl::PointXYZ>::Ptr slash_line_deal_A(pcl::PointCloud<pcl::PointXYZ>::Ptr src_cloud , double roi_Percent,double center_Percent);//划线
+
+#pragma endregion
+#pragma region   work 线程
+     public:
+         Work* m_workThread = nullptr;
+		 Work* m_workThread_B = nullptr;
+         void startWork();
 #pragma endregion
 
 

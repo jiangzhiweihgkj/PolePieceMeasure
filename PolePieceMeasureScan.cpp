@@ -1,7 +1,177 @@
 ﻿#include "PolePieceMeasureWin.h"
 
+#include <QAbstractSocket>
+#include <QHostAddress>
+#include <exception>
+
 namespace
 {
+enum CameraConnectStep
+{
+    CameraStepNone = 0,
+    CameraStepConstructSdk,
+    CameraStepConstructSystem,
+    CameraStepParseIp,
+    CameraStepFindSensor,
+    CameraStepConnectSensor,
+    CameraStepEnableData,
+    CameraStepSdkException,
+};
+
+struct CameraConnectAttempt
+{
+    CameraConnectStep step = CameraStepNone;
+    int status = kOK;
+};
+
+bool isSensorConnectedRaw(GoSensor sensor)
+{
+    __try
+    {
+        return GoSensor_IsConnected(sensor) == kTRUE;
+    }
+    __except (EXCEPTION_EXECUTE_HANDLER)
+    {
+        return false;
+    }
+}
+
+void destroyCameraObjectsRaw(kAssembly* api, GoSystem* system, GoSensor* sensor)
+{
+    __try
+    {
+        if (*sensor != kNULL)
+        {
+            GoSensor_Disconnect(*sensor);
+            *sensor = kNULL;
+        }
+        if (*system != kNULL)
+        {
+            GoSystem_EnableData(*system, kFALSE);
+            GoDestroy(*system);
+            *system = kNULL;
+        }
+        if (*api != kNULL)
+        {
+            GoDestroy(*api);
+            *api = kNULL;
+        }
+    }
+    __except (EXCEPTION_EXECUTE_HANDLER)
+    {
+        *sensor = kNULL;
+        *system = kNULL;
+        *api = kNULL;
+    }
+}
+
+bool connectCameraSdkRaw(kAssembly* api, GoSystem* system, GoSensor* sensor,
+                         const char* ipAddressText, CameraConnectAttempt* attempt)
+{
+    attempt->step = CameraStepNone;
+    attempt->status = kOK;
+
+    __try
+    {
+        if (*sensor != kNULL && GoSensor_IsConnected(*sensor))
+        {
+            return true;
+        }
+
+        destroyCameraObjectsRaw(api, system, sensor);
+
+        attempt->step = CameraStepConstructSdk;
+        if ((attempt->status = GoSdk_Construct(api)) != kOK)
+        {
+            return false;
+        }
+
+        attempt->step = CameraStepConstructSystem;
+        if ((attempt->status = GoSystem_Construct(system, kNULL)) != kOK)
+        {
+            return false;
+        }
+
+        attempt->step = CameraStepParseIp;
+        kIpAddress ipAddress;
+        if ((attempt->status = kIpAddress_Parse(&ipAddress, ipAddressText)) != kOK)
+        {
+            return false;
+        }
+
+        attempt->step = CameraStepFindSensor;
+        *sensor = kNULL;
+        if ((attempt->status = GoSystem_FindSensorByIpAddress(*system, &ipAddress, sensor)) != kOK)
+        {
+            *sensor = kNULL;
+            return false;
+        }
+
+        attempt->step = CameraStepConnectSensor;
+        if ((attempt->status = GoSensor_Connect(*sensor)) != kOK)
+        {
+            return false;
+        }
+
+        attempt->step = CameraStepEnableData;
+        if ((attempt->status = GoSystem_EnableData(*system, kTRUE)) != kOK)
+        {
+            return false;
+        }
+
+        attempt->step = CameraStepNone;
+        return true;
+    }
+    __except (EXCEPTION_EXECUTE_HANDLER)
+    {
+        attempt->step = CameraStepSdkException;
+        attempt->status = kERROR;
+        return false;
+    }
+}
+
+bool disconnectCameraSdkRaw(kAssembly* api, GoSystem* system, GoSensor* sensor, int* status)
+{
+    *status = kOK;
+
+    __try
+    {
+        if (*system != kNULL)
+        {
+            GoSystem_Stop(*system);
+            GoSystem_EnableData(*system, kFALSE);
+        }
+
+        if (*sensor != kNULL)
+        {
+            *status = GoSensor_Disconnect(*sensor);
+            *sensor = kNULL;
+        }
+
+        if (*system != kNULL)
+        {
+            GoDestroy(*system);
+            *system = kNULL;
+        }
+
+        if (*api != kNULL)
+        {
+            GoDestroy(*api);
+            *api = kNULL;
+        }
+
+        return *status == kOK;
+    }
+    __except (EXCEPTION_EXECUTE_HANDLER)
+    {
+        *sensor = kNULL;
+        *system = kNULL;
+        *api = kNULL;
+        *status = kERROR;
+        return false;
+    }
+}
+
 template <typename CameraType>
 bool connectCameraBlocking(CameraType* camera, const QString& sensorIp, QString& errorMessage)
 {
@@ -10,55 +180,97 @@ bool connectCameraBlocking(CameraType* camera, const QString& sensorIp, QString&
         errorMessage = QStringLiteral("相机对象未初始化");
         return false;
     }
-    if (sensorIp.trimmed().isEmpty())
+
+    const QString ipAddress = sensorIp.trimmed();
+    if (ipAddress.isEmpty())
     {
         errorMessage = QStringLiteral("相机IP不能为空");
         return false;
     }
-    if (camera->CameraConnectFlag == kOK
-        && camera->sensor != kNULL
-        && GoSensor_IsConnected(camera->sensor))
-    {
-        return true;
-    }
-    if ((camera->status = GoSdk_Construct(&camera->api)) != kOK)
-    {
-        errorMessage = QStringLiteral("初始化Gocator SDK失败");
-        return false;
-    }
-    if ((camera->status = GoSystem_Construct(&camera->system, kNULL)) != kOK)
-    {
-        errorMessage = QStringLiteral("创建Gocator系统对象失败");
-        return false;
-    }
 
-    kIpAddress ipAddress;
-    if (kIpAddress_Parse(&ipAddress, sensorIp.toLocal8Bit().constData()) != kOK)
+    QHostAddress address;
+    if (!address.setAddress(ipAddress)
+        || address.protocol() != QAbstractSocket::IPv4Protocol)
     {
         errorMessage = QStringLiteral("相机IP格式错误");
         return false;
     }
-    if ((camera->status = GoSystem_FindSensorByIpAddress(camera->system, &ipAddress, &camera->sensor)) != kOK)
+
+    if (camera->CameraConnectFlag == kOK
+        && camera->sensor != kNULL
+        && isSensorConnectedRaw(camera->sensor))
     {
-        errorMessage = QStringLiteral("未找到相机");
-        return false;
-    }
-    if ((camera->status = GoSensor_Connect(camera->sensor)) != kOK)
-    {
-        errorMessage = QStringLiteral("相机连接失败");
-        return false;
+        return true;
     }
 
-    camera->CameraConnectFlag = kOK;
-    if ((camera->status = GoSystem_EnableData(camera->system, kTRUE)) != kOK)
+    const QByteArray ipAddressBytes = ipAddress.toLatin1();
+    CameraConnectAttempt attempt;
+    bool success = false;
+
+    try
     {
-        GoSensor_Disconnect(camera->sensor);
-        camera->sensor = kNULL;
-        camera->CameraConnectFlag = kOK - 1;
-        errorMessage = QStringLiteral("启用相机数据通道失败");
-        return false;
+        success = connectCameraSdkRaw(&camera->api, &camera->system, &camera->sensor,
+                                      ipAddressBytes.constData(), &attempt);
     }
-    return true;
+    catch (const std::exception& exception)
+    {
+        attempt.step = CameraStepSdkException;
+        attempt.status = kERROR;
+        errorMessage = QStringLiteral("相机SDK抛出异常：") + QString::fromLocal8Bit(exception.what());
+    }
+    catch (...)
+    {
+        attempt.step = CameraStepSdkException;
+        attempt.status = kERROR;
+        errorMessage = QStringLiteral("相机SDK抛出未知异常");
+    }
+
+    if (success)
+    {
+        camera->CameraConnectFlag = kOK;
+        return true;
+    }
+
+    camera->CameraConnectFlag = kOK - 1;
+    destroyCameraObjectsRaw(&camera->api, &camera->system, &camera->sensor);
+
+    if (errorMessage.isEmpty())
+    {
+        switch (attempt.step)
+        {
+        case CameraStepConstructSdk:
+            errorMessage = QStringLiteral("初始化Gocator SDK失败");
+            break;
+        case CameraStepConstructSystem:
+            errorMessage = QStringLiteral("创建Gocator系统对象失败");
+            break;
+        case CameraStepParseIp:
+            errorMessage = QStringLiteral("相机IP格式错误");
+            break;
+        case CameraStepFindSensor:
+            errorMessage = QStringLiteral("未找到相机");
+            break;
+        case CameraStepConnectSensor:
+            errorMessage = QStringLiteral("相机连接失败");
+            break;
+        case CameraStepEnableData:
+            errorMessage = QStringLiteral("启用相机数据通道失败");
+            break;
+        case CameraStepSdkException:
+            errorMessage = QStringLiteral("相机SDK调用异常（请检查SDK与运行库版本）");
+            break;
+        default:
+            errorMessage = QStringLiteral("相机连接失败");
+            break;
+        }
+    }
+
+    if (attempt.status != kOK && attempt.status != kERROR)
+    {
+        errorMessage += QStringLiteral("，错误码：%1").arg(attempt.status);
+    }
+
+    return false;
 }
 
 template <typename CameraType>
@@ -69,19 +281,47 @@ bool disconnectCameraBlocking(CameraType* camera, QString& errorMessage)
         errorMessage = QStringLiteral("相机对象未初始化");
         return false;
     }
-    if (camera->sensor == kNULL)
+
+    if (camera->ThreadStatus != CameraType::SYS_NOWORK)
+    {
+        errorMessage = QStringLiteral("相机正在工作，请先停止采集再断开连接");
+        return false;
+    }
+
+    if (camera->sensor == kNULL && camera->system == kNULL && camera->api == kNULL)
     {
         camera->CameraConnectFlag = kOK - 1;
         return true;
     }
-    if ((camera->status = GoSensor_Disconnect(camera->sensor)) != kOK)
+
+    int status = kOK;
+    bool success = false;
+
+    try
     {
-        errorMessage = QStringLiteral("相机断开连接失败");
-        return false;
+        success = disconnectCameraSdkRaw(&camera->api, &camera->system, &camera->sensor, &status);
     }
-    camera->sensor = kNULL;
+    catch (...)
+    {
+        status = kERROR;
+        success = false;
+    }
+
     camera->CameraConnectFlag = kOK - 1;
-    return true;
+
+    if (!success)
+    {
+        if (status == kERROR)
+        {
+            errorMessage = QStringLiteral("相机断开连接时SDK调用异常（请检查SDK与运行库版本）");
+        }
+        else
+        {
+            errorMessage = QStringLiteral("相机断开连接失败，错误码：%1").arg(status);
+        }
+    }
+
+    return success;
 }
 }
 
@@ -103,7 +343,7 @@ void  PolePieceMeasureWin::InitScanTab()
     connect(_callOneTimes_B, SIGNAL(onsendStatus(QString)), this, SLOT(onReceiveStatus_B(QString)));
     connect(plc, &Communication::sendCommunicateMessage, this, &PolePieceMeasureWin::receiveCommunicateMessage, Qt::UniqueConnection);
     connect(plc, &Communication::plcSignalsUpdated, this, &PolePieceMeasureWin::onPlcSignalsUpdated, Qt::UniqueConnection);
-    
+    ui->tabWidget_LineChart->removeTab(2);
 }
 void PolePieceMeasureWin::DestroyScanTab()
 {
@@ -166,35 +406,48 @@ void PolePieceMeasureWin::startCameraTask(bool isCameraA, bool isConnect)
         QString errorMessage;
         bool success = false;
 
-        if (isCameraA)
+        try
         {
-            if (cameraA == nullptr)
+            if (isCameraA)
             {
-                errorMessage = QStringLiteral("相机对象未初始化");
-            }
-            else if (isConnect)
-            {
-                success = connectCameraBlocking(cameraA, sensorIp, errorMessage);
+                if (cameraA == nullptr)
+                {
+                    errorMessage = QStringLiteral("相机对象未初始化");
+                }
+                else if (isConnect)
+                {
+                    success = connectCameraBlocking(cameraA, sensorIp, errorMessage);
+                }
+                else
+                {
+                    success = disconnectCameraBlocking(cameraA, errorMessage);
+                }
             }
             else
             {
-                success = disconnectCameraBlocking(cameraA, errorMessage);
+                if (cameraB == nullptr)
+                {
+                    errorMessage = QStringLiteral("相机对象未初始化");
+                }
+                else if (isConnect)
+                {
+                    success = connectCameraBlocking(cameraB, sensorIp, errorMessage);
+                }
+                else
+                {
+                    success = disconnectCameraBlocking(cameraB, errorMessage);
+                }
             }
         }
-        else
+        catch (const std::exception& exception)
         {
-            if (cameraB == nullptr)
-            {
-                errorMessage = QStringLiteral("相机对象未初始化");
-            }
-            else if (isConnect)
-            {
-                success = connectCameraBlocking(cameraB, sensorIp, errorMessage);
-            }
-            else
-            {
-                success = disconnectCameraBlocking(cameraB, errorMessage);
-            }
+            success = false;
+            errorMessage = QStringLiteral("相机操作异常：") + QString::fromLocal8Bit(exception.what());
+        }
+        catch (...)
+        {
+            success = false;
+            errorMessage = QStringLiteral("相机操作发生未知异常");
         }
 
         QMetaObject::invokeMethod(this, [this, isCameraA, isConnect, success, errorMessage]() {
@@ -462,29 +715,73 @@ void PolePieceMeasureWin::on_btnOutPutDirectory_clicked()//
  
 void  PolePieceMeasureWin::onReceiveStatus(QString content)
 {
+    if (content.contains(QStringLiteral("A相机开始采集成功")))
+    {
+        //需要给PLC发送开始检测完成信号void Communication::setCamera1Command(float startValue, float resultValue)
+		plc->setCamera1Command(10, 0);
+    }
+    else if (content.contains(QStringLiteral("A相机开始采集失败")))
+    {
+        plc->setCamera1Command(11, 0); 
+    }
     RecordData((QStringLiteral("A:")+content),1);
 }
-void PolePieceMeasureWin::on_btnStartCollectPoint_clicked()//开始采集
-{
-    //QString path = CreateOkNgTimeDir(ParamUi->editOutPath->text(), true);//创建 年月日/OK|NG/时刻 目录
-
-
-    //return;
+void PolePieceMeasureWin::on_btnStartCollectPoint_clicked()//A相机开始采集
+{ 
     if (ParamUi->CameraConnectState->text() != QStringLiteral("connected"))
     {
         QMessageBox::warning(this, QStringLiteral("Tips"), QStringLiteral("A相机未连接"));
         return;
     }
+    /*if (ParamUi->CameraConnectState_B->text() != QStringLiteral("connected"))
+    {
+        QMessageBox::warning(this, QStringLiteral("Tips"), QStringLiteral("B相机未连接"));
+        return;
+    }*/
+    _callOneTimes->ThreadStatus = CallOneTimes::SYS_CAMERA_START_COLLECT;
+    //_callOneTimes_B->ThreadStatus = CallOneTimes_B::SYS_CAMERA_START_COLLECT;
+     _callOneTimes->_callOneTimesMainWork = ParamUi->editOutPath->text();
+    //_callOneTimes_B->_callOneTimesMainWork = ParamUi->editOutPath_Result->text();
+}
+
+void PolePieceMeasureWin::on_btnStopCollectPoint_clicked()//A相机停止采集
+{  
+    if (ParamUi->CameraConnectState->text() != QStringLiteral("connected"))
+    {
+        QMessageBox::warning(this, QStringLiteral("Tips"), QStringLiteral("A相机未连接"));
+        return;
+    }
+
+    /* if (ParamUi->CameraConnectState_B->text() != QStringLiteral("connected"))
+     {
+         QMessageBox::warning(this, QStringLiteral("Tips"), QStringLiteral("B相机未连接"));
+         return;
+     }*/
+    _callOneTimes->ThreadStatus = CallOneTimes::SYS_CAMERA_STOP_COLLECT;
+    //_callOneTimes_B->ThreadStatus = CallOneTimes_B::SYS_CAMERA_STOP_COLLECT;
+
+}
+
+
+void PolePieceMeasureWin::on_btnStartCollectPoint_B_clicked()//B相机开始采集
+{
+     
     if (ParamUi->CameraConnectState_B->text() != QStringLiteral("connected"))
     {
         QMessageBox::warning(this, QStringLiteral("Tips"), QStringLiteral("B相机未连接"));
         return;
     }
-    _callOneTimes->ThreadStatus = CallOneTimes::SYS_CAMERA_START_COLLECT;
-    _callOneTimes_B->ThreadStatus = CallOneTimes_B::SYS_CAMERA_START_COLLECT;
-    //CreateWorkDir(ParamUi->editOutPath->text());
-    _callOneTimes->_callOneTimesMainWork = ParamUi->editOutPath->text();
-    _callOneTimes_B->_callOneTimesMainWork = ParamUi->editOutPath_Result->text();
+     _callOneTimes_B->ThreadStatus = CallOneTimes_B::SYS_CAMERA_START_COLLECT;
+     _callOneTimes_B->_callOneTimesMainWork = ParamUi->editOutPath_Result->text();
+}
+void PolePieceMeasureWin::on_btnStopCollectPoint_B_clicked()//B相机停止采集
+{   
+     if (ParamUi->CameraConnectState_B->text() != QStringLiteral("connected"))
+     {
+         QMessageBox::warning(this, QStringLiteral("Tips"), QStringLiteral("B相机未连接"));
+         return;
+     }
+     _callOneTimes_B->ThreadStatus = CallOneTimes_B::SYS_CAMERA_STOP_COLLECT;
 }
 void PolePieceMeasureWin::CreateWorkDir(QString mainDir)
 {
@@ -610,36 +907,10 @@ void PolePieceMeasureWin::deleteOldFolders(const QString& basePath, int daysToKe
     }
 }
 
-void PolePieceMeasureWin::on_btnStopCollectPoint_clicked()//停止采集
-{
-
-    //deleteOldDateDir(ParamUi->editOutPath->text(), 10);
-
-    //return;
-    if (ParamUi->CameraConnectState->text() != QStringLiteral("connected"))
-    {
-        QMessageBox::warning(this, QStringLiteral("Tips"), QStringLiteral("A相机未连接"));
-        return;
-    }
-    
-    if (ParamUi->CameraConnectState_B->text() != QStringLiteral("connected"))
-    {
-        QMessageBox::warning(this, QStringLiteral("Tips"), QStringLiteral("B相机未连接"));
-        return;
-    }
-    _callOneTimes->ThreadStatus = CallOneTimes::SYS_CAMERA_STOP_COLLECT;
-    _callOneTimes_B->ThreadStatus = CallOneTimes_B::SYS_CAMERA_STOP_COLLECT;
-
-}
-//void PolePieceMeasureWin::on_btnCameraB_clicked()//处理
-//{
-//    on_btnConnectCamera_B_clicked();
-//}
- 
 void PolePieceMeasureWin::on_btnCameraB_clicked()//处理
 {
     // on_btnConnectCamera_clicked();
-    const int playIntervalMs = 50;
+    const int playIntervalMs = 100;
 
     // 再次点击时停止播放
     if (tablePlayTimer_B != nullptr && tablePlayTimer_B->isActive())
@@ -657,6 +928,12 @@ void PolePieceMeasureWin::on_btnCameraB_clicked()//处理
 
     const int frameCount = static_cast<int>(std::min(ID_NEW_B.size(), ID_SELECT_B.size()));
 
+    // 播放前准备单帧点云集（与点击表格时的3D显示保持一致，只重建一次）
+    if (ui->checkbox_roi->isChecked() && roi_cloud_B && !roi_cloud_B->empty())
+        separate_clouds_B = separateCloud(roi_cloud_B);
+    else if (source_cloud_B && !source_cloud_B->empty())
+        separate_clouds_B = separateCloud(source_cloud_B);
+
     if (tablePlayTimer_B == nullptr)
     {
         tablePlayTimer_B = new QTimer(this);
@@ -670,6 +947,8 @@ void PolePieceMeasureWin::on_btnCameraB_clicked()//处理
             }
 
             TableFrame_Action_B(tablePlayIndex_B);
+            showSingleFrame3D_B(tablePlayIndex_B);
+            scrollTableToFrame_B(tablePlayIndex_B);
             ++tablePlayIndex_B;
 
             if (tablePlayIndex_B >= frameCount)
@@ -683,6 +962,8 @@ void PolePieceMeasureWin::on_btnCameraB_clicked()//处理
     // 从第一帧开始播放，之后由定时器逐帧切换
     tablePlayIndex_B = 0;
     TableFrame_Action_B(tablePlayIndex_B);
+    showSingleFrame3D_B(tablePlayIndex_B);
+    scrollTableToFrame_B(tablePlayIndex_B);
     ++tablePlayIndex_B;
 
     if (tablePlayIndex_B < frameCount)
@@ -692,6 +973,40 @@ void PolePieceMeasureWin::on_btnCameraB_clicked()//处理
 }
  
  
+void PolePieceMeasureWin::scrollTableToFrame(int frameIndex)
+{
+    if (frameIndex < 0 || frameIndex >= static_cast<int>(ID_NEW.size()))
+        return;
+
+    const int frameId = ID_NEW[frameIndex];
+    for (int row = 0; row < ui->tableFrame->rowCount(); ++row)
+    {
+        QTableWidgetItem* idItem = ui->tableFrame->item(row, 0);
+        if (idItem && idItem->text().toInt() == frameId)
+        {
+            ui->tableFrame->scrollToItem(idItem, QAbstractItemView::PositionAtCenter);
+            break;
+        }
+    }
+}
+
+void PolePieceMeasureWin::scrollTableToFrame_B(int frameIndex)
+{
+    if (frameIndex < 0 || frameIndex >= static_cast<int>(ID_NEW_B.size()))
+        return;
+
+    const int frameId = ID_NEW_B[frameIndex];
+    for (int row = 0; row < ui->tableFrame_B->rowCount(); ++row)
+    {
+        QTableWidgetItem* idItem = ui->tableFrame_B->item(row, 0);
+        if (idItem && idItem->text().toInt() == frameId)
+        {
+            ui->tableFrame_B->scrollToItem(idItem, QAbstractItemView::PositionAtCenter);
+            break;
+        }
+    }
+}
+
 void PolePieceMeasureWin::on_btnCameraA_clicked()//处理
 {
     // on_btnConnectCamera_clicked();
@@ -713,6 +1028,12 @@ void PolePieceMeasureWin::on_btnCameraA_clicked()//处理
 
     const int frameCount = static_cast<int>(std::min(ID_NEW.size(), ID_SELECT.size()));
 
+    // 播放前准备单帧点云集（与点击表格时的3D显示保持一致，只重建一次）
+    if (ui->checkbox_roi->isChecked() && roi_cloud && !roi_cloud->empty())
+        separate_clouds = separateCloud(roi_cloud);
+    else if (source_cloud && !source_cloud->empty())
+        separate_clouds = separateCloud(source_cloud);
+
     if (tablePlayTimer == nullptr)
     {
         tablePlayTimer = new QTimer(this);
@@ -726,6 +1047,8 @@ void PolePieceMeasureWin::on_btnCameraA_clicked()//处理
             }
 
             TableFrame_Action(tablePlayIndex);
+            showSingleFrame3D(tablePlayIndex);
+            scrollTableToFrame(tablePlayIndex);
             ++tablePlayIndex;
 
             if (tablePlayIndex >= frameCount)
@@ -739,6 +1062,8 @@ void PolePieceMeasureWin::on_btnCameraA_clicked()//处理
     // 从第一帧开始播放，之后由定时器逐帧切换
     tablePlayIndex = 0;
     TableFrame_Action(tablePlayIndex);
+    showSingleFrame3D(tablePlayIndex);
+    scrollTableToFrame(tablePlayIndex);
     ++tablePlayIndex;
 
     if (tablePlayIndex < frameCount)
@@ -1273,15 +1598,45 @@ void PolePieceMeasureWin::receiveCommunicateMessage(const QString& msg)
 
 void PolePieceMeasureWin::on_btnWritePLCReister_clicked()//写入值
 {
-    plc->writeValue(Communication::AreaDM, 0x0000, 0x0001); //写入寄存器::Area0, 0x0000, 0x0001); //写入寄存器
-
+    quint16 address = CommunicateUi->editWriteAdress->text().toInt(); // 要写入的值
+    quint16 value = CommunicateUi->editWriteValue->text().toInt(); // 要写入的值
+    plc->writeValue(Communication::AreaDM, address, value); //写入寄存器::Area0, 0x0000, 0x0001); //写入寄存器
+	RecordData(QString("写入寄存器地址：%1，值：%2").arg(address).arg(value)); //记录日志
 
 }
 void PolePieceMeasureWin::on_btnReadPLCReister_clicked()//读取值
 {
-    quint16 value;
-    plc->readValue(Communication::AreaDM, 0x0000, value); //读取寄存器::Area0, 0x0000, 0x0001); //读取寄存器
-    RecordData(QString("读取寄存器值：%1").arg(value)); //记录日志
+    quint16 address = CommunicateUi->editReadAdress->text().toInt(); // 要写入的值
+    quint16 value = CommunicateUi->editReadValue->text().toInt(); // 要写入的值
+    plc->readValue(Communication::AreaDM, address, value); //读取寄存器::Area0, 0x0000, 0x0001); //读取寄存器
+	RecordData(QString("读取寄存器地址：%1，值：%2").arg(address).arg(value)); //记录日志
+ }
+
+void PolePieceMeasureWin::on_btnBatchWritePlc_clicked()//批量写入值
+{
+    quint16 address = CommunicateUi->editBatchWriteStartAdress->text().toInt(); // 要写入的起始地址值
+    quint16 num = CommunicateUi->editBatchWriteNumPlc->text().toInt(); // 要写入的数量
+	QVector<quint16> values(num); // 创建一个大小为 num 的 vector 来存储写入的值
+	values[0] = CommunicateUi->editReadRegisterValue9->text().toInt();
+	values[1] = CommunicateUi->editReadRegisterValue10->text().toInt();
+	values[2] = CommunicateUi->editReadRegisterValue11->text().toInt();
+	values[3] = CommunicateUi->editReadRegisterValue12->text().toInt();
+	values[4] = CommunicateUi->editReadRegisterValue13->text().toInt();
+	plc->writeValues(Communication::AreaDM, address,  values); //批量写入寄存器::Area0, 0x0000, 0x0001); //写入寄存器
+}
+void PolePieceMeasureWin::on_btnBatchReadPlc_clicked()//批量读取值
+{
+    quint16 address = CommunicateUi->editBatchReadStartAdress->text().toInt(); // 要读取的起始地址值
+    quint16 num = CommunicateUi->editBatchReadNumPlc->text().toInt(); // 要读取的数量
+	QVector<quint16> values(num); // 创建一个大小为 num 的 vector 来存储读取的值
+	plc->readValues(Communication::AreaDM, address,num, values); //批量读取寄存器::Area0, 0x0000, 0x0001); //读取寄存器
+    //editReadRegisterValue1
+	CommunicateUi->editReadRegisterValue1->setText(QString::number(values[0]));
+	CommunicateUi->editReadRegisterValue2->setText(QString::number(values[1]));
+	CommunicateUi->editReadRegisterValue3->setText(QString::number(values[2]));
+	CommunicateUi->editReadRegisterValue4->setText(QString::number(values[3]));
+	CommunicateUi->editReadRegisterValue5->setText(QString::number(values[4]));
+
 }
 void PolePieceMeasureWin::slotReceiveOuMoRon(QVector<quint16> val)
 {
@@ -1369,7 +1724,7 @@ void PolePieceMeasureWin::onPlcSignalsUpdated()
     m_plcSignals = sig;
 
     // 连接指示灯/状态：第一次收到数据即视为已连接
-    static bool firstData = true;
+   /* static bool firstData = true;
     if (firstData)
     {
         firstData = false;
@@ -1378,7 +1733,7 @@ void PolePieceMeasureWin::onPlcSignalsUpdated()
         InfoPLC.PLCConnectState = QStringLiteral("connected");
         labelledPLC->setLedOn(true);
         RecordData(QStringLiteral("PLC连接成功（已收到PLC信号）"));
-    }
+    }*/
 
     // 触发信号：0默认 / 10触发 / 11点检 / 20仅采图不判定
     static float lastCam1Trigger = -1.0f;

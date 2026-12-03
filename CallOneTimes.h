@@ -54,8 +54,9 @@ class CallOneTimes : public QThread
 
 
   public:
-    CallOneTimes(void);
-    ~CallOneTimes(void);
+    CallOneTimes();
+    ~CallOneTimes();
+	double Get3DShowDistance=0.2;
     void CreateWorkDir(QString mainDir);
     QString _callOneTimesWork = QStringLiteral("");
     QString _callOneTimesMainWork = QStringLiteral("");
