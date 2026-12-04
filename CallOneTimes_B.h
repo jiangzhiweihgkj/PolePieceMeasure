@@ -74,7 +74,7 @@ class CallOneTimes_B : public QThread
       };
 Q_SIGNALS:
     void onsendStatus(QString);
-    void onsendCloudDeal();
+    void onsendCloudDeal_B();
 
 protected:
     void run() override;

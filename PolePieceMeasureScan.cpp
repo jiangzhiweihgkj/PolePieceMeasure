@@ -341,6 +341,8 @@ void  PolePieceMeasureWin::InitScanTab()
     _callOneTimes_B->ThreadStatus = CallOneTimes::SYS_NOWORK;
     connect(_callOneTimes, SIGNAL(onsendStatus(QString)), this, SLOT(onReceiveStatus(QString)));
     connect(_callOneTimes_B, SIGNAL(onsendStatus(QString)), this, SLOT(onReceiveStatus_B(QString)));
+    connect(_callOneTimes, &CallOneTimes::onsendCloudDeal, this, &PolePieceMeasureWin::onslotReceiveCloud, Qt::UniqueConnection);
+    connect(_callOneTimes_B, &CallOneTimes_B::onsendCloudDeal_B, this, &PolePieceMeasureWin::onslotReceiveCloud_B, Qt::UniqueConnection);
     connect(plc, &Communication::sendCommunicateMessage, this, &PolePieceMeasureWin::receiveCommunicateMessage, Qt::UniqueConnection);
     connect(plc, &Communication::plcSignalsUpdated, this, &PolePieceMeasureWin::onPlcSignalsUpdated, Qt::UniqueConnection);
     ui->tabWidget_LineChart->removeTab(2);
@@ -385,18 +387,6 @@ void PolePieceMeasureWin::startCameraTask(bool isCameraA, bool isConnect)
 
     const QString cameraName = isCameraA ? QStringLiteral("A") : QStringLiteral("B");
     RecordData(cameraName + (isConnect ? QStringLiteral("相机连接中...") : QStringLiteral("相机断开中...")));
-
-    if (isConnect)
-    {
-        if (isCameraA && _callOneTimes != nullptr)
-        {
-            connect(_callOneTimes, SIGNAL(onsendCloudDeal()), this, SLOT(onslotReceiveCloud()), Qt::UniqueConnection);
-        }
-        else if (!isCameraA && _callOneTimes_B != nullptr)
-        {
-            connect(_callOneTimes_B, SIGNAL(onsendCloudDeal()), this, SLOT(onslotReceiveCloud_B()), Qt::UniqueConnection);
-        }
-    }
 
     const QString sensorIp = isCameraA ? InfoCamera.Camra_A_IP : InfoCamera.Camra_B_IP;
     CallOneTimes* cameraA = _callOneTimes;
@@ -1565,21 +1555,46 @@ void PolePieceMeasureWin::on_btnDisConnectPLC_clicked()//PLC 断开
 }
 void PolePieceMeasureWin::on_btnConnectPLC_clicked()//PLC 连接
 {
-    QString plcip = InfoPLC.PLC_IP; //ui->editPLCIP->text();
-    int plcport = InfoPLC.PLC_PORT.toInt();
+    const QString plcip = ParamUi->editPLCIP->text().trimmed();
+    const int plcport = ParamUi->editPLCPort->text().trimmed().toInt();
+
+    // 先校验 IP/端口，避免把无效地址交给 socket 后只得到一句 "Host not found"
+    QHostAddress addr;
+    if (plcip.isEmpty() || !addr.setAddress(plcip)
+        || addr.protocol() != QAbstractSocket::IPv4Protocol)
+    {
+        RecordData(QStringLiteral("PLC连接失败：IP地址无效（%1）").arg(plcip), 2);
+        ParamUi->PLCConnectState->setText(QStringLiteral("unconnected"));
+        ParamUi->PLCConnectState->setStyleSheet("color: red;");
+        return;
+    }
+    if (plcport <= 0 || plcport > 65535)
+    {
+        RecordData(QStringLiteral("PLC连接失败：端口号无效（%1）").arg(plcport), 2);
+        ParamUi->PLCConnectState->setText(QStringLiteral("unconnected"));
+        ParamUi->PLCConnectState->setStyleSheet("color: red;");
+        return;
+    }
+
     if (!plc)
     {
         plc = new Communication();
     }
     // 信号只连一次：Qt::UniqueConnection 保证重复点击也不会重复连接
-   // connect(plc, &Communication::sendCommunicateMessage, this, &PolePieceMeasureWin::receiveCommunicateMessage, Qt::UniqueConnection);
-   // connect(plc, &Communication::plcSignalsUpdated, this, &PolePieceMeasureWin::onPlcSignalsUpdated, Qt::UniqueConnection);
+    connect(plc, &Communication::sendCommunicateMessage, this, &PolePieceMeasureWin::receiveCommunicateMessage, Qt::UniqueConnection);
+    connect(plc, &Communication::plcSignalsUpdated, this, &PolePieceMeasureWin::onPlcSignalsUpdated, Qt::UniqueConnection);
 
-    plc->getConnectInfo(plcip, quint16(plcport)); //获取连接信息
     // 实时轮询：连接、读 PLC->CCD、写 CCD->PLC、断线重连都在 Communication::run() 里完成
+    const bool willRestart = !plc->isRunning()
+        || plc->m_ip != plcip || plc->m_port != quint16(plcport);
     plc->startPlcPolling(plcip, quint16(plcport), 100);
 
-    RecordData(QStringLiteral("PLC实时轮询启动中...")); //记录日志
+    if (willRestart)
+    {
+        ParamUi->PLCConnectState->setText(QStringLiteral("connecting..."));
+        ParamUi->PLCConnectState->setStyleSheet("color: orange;");
+        RecordData(QStringLiteral("PLC实时轮询启动中...（%1:%2）").arg(plcip).arg(plcport)); //记录日志
+    }
 }
 
 void PolePieceMeasureWin::receiveCommunicateMessage(const QString& msg)
@@ -1587,11 +1602,17 @@ void PolePieceMeasureWin::receiveCommunicateMessage(const QString& msg)
     if (msg.contains(QStringLiteral("PLC连接失败")))
     {
         labelledPLC->setLedOn(false); //指示灯灭
+        ParamUi->PLCConnectState->setText(QStringLiteral("unconnected"));
+        ParamUi->PLCConnectState->setStyleSheet("color: red;");
+        InfoPLC.PLCConnectState = QStringLiteral("unconnected");
 
     }
     if (msg.contains(QStringLiteral("PLC已连接")))
     {
         labelledPLC->setLedOn(true); //指示灯亮
+        ParamUi->PLCConnectState->setText(QStringLiteral("connected"));
+        ParamUi->PLCConnectState->setStyleSheet("color: green;");
+        InfoPLC.PLCConnectState = QStringLiteral("connected");
     }
     RecordData(msg);
 }
@@ -1600,16 +1621,34 @@ void PolePieceMeasureWin::on_btnWritePLCReister_clicked()//写入值
 {
     quint16 address = CommunicateUi->editWriteAdress->text().toInt(); // 要写入的值
     quint16 value = CommunicateUi->editWriteValue->text().toInt(); // 要写入的值
-    plc->writeValue(Communication::AreaDM, address, value); //写入寄存器::Area0, 0x0000, 0x0001); //写入寄存器
-	RecordData(QString("写入寄存器地址：%1，值：%2").arg(address).arg(value)); //记录日志
+    int nRet = plc->writeValue(Communication::AreaDM, address, value); //写入寄存器::Area0, 0x0000, 0x0001); //写入寄存器
+    if (nRet)
+    {
+        RecordData(QStringLiteral("写入寄存器地址成功：%1，值：%2").arg(address).arg(value)); //记录日志 
+    }
+    else
+    {
+        RecordData(QStringLiteral("写入寄存器地址失败：%1，值：%2").arg(address).arg(value)); //记录日志
+
+    }
+
 
 }
 void PolePieceMeasureWin::on_btnReadPLCReister_clicked()//读取值
 {
     quint16 address = CommunicateUi->editReadAdress->text().toInt(); // 要写入的值
     quint16 value = CommunicateUi->editReadValue->text().toInt(); // 要写入的值
-    plc->readValue(Communication::AreaDM, address, value); //读取寄存器::Area0, 0x0000, 0x0001); //读取寄存器
-	RecordData(QString("读取寄存器地址：%1，值：%2").arg(address).arg(value)); //记录日志
+    int nRet = plc->readValue(Communication::AreaDM, address, value); //读取寄存器::Area0, 0x0000, 0x0001); //读取寄存器
+     if (nRet)
+    {
+         RecordData(QStringLiteral("读取寄存器地址成功：%1，值：%2").arg(address).arg(value)); //记录日志
+		 CommunicateUi->editReadValue->setText(QString::number(value)); //显示读取的值
+     }
+    else
+    {
+         RecordData(QStringLiteral("读取寄存器地址失败：%1，值：%2").arg(address).arg(value)); //记录日志
+
+    }
  }
 
 void PolePieceMeasureWin::on_btnBatchWritePlc_clicked()//批量写入值
@@ -1622,14 +1661,47 @@ void PolePieceMeasureWin::on_btnBatchWritePlc_clicked()//批量写入值
 	values[2] = CommunicateUi->editReadRegisterValue11->text().toInt();
 	values[3] = CommunicateUi->editReadRegisterValue12->text().toInt();
 	values[4] = CommunicateUi->editReadRegisterValue13->text().toInt();
-	plc->writeValues(Communication::AreaDM, address,  values); //批量写入寄存器::Area0, 0x0000, 0x0001); //写入寄存器
+	int nRet = plc->writeValues(Communication::AreaDM, address,  values); //批量写入寄存器::Area0, 0x0000, 0x0001); //写入寄存器
+    if (nRet)
+    {
+        RecordData(QStringLiteral("批量写入寄存器地址成功：%1，值：%2").arg(address).arg(values[0])); //记录日志
+        RecordData(QStringLiteral("批量写入寄存器地址成功：%1，值：%2").arg(address+1).arg(values[1])); //记录日志
+        RecordData(QStringLiteral("批量写入寄存器地址成功：%1，值：%2").arg(address+2).arg(values[2])); //记录日志
+        RecordData(QStringLiteral("批量写入寄存器地址成功：%1，值：%2").arg(address+3).arg(values[3])); //记录日志
+        RecordData(QStringLiteral("批量写入寄存器地址成功：%1，值：%2").arg(address+4).arg(values[4])); //记录日志
+    }
+    else
+    {
+        RecordData(QStringLiteral("批量写入寄存器地址失败：%1，值：%2").arg(address).arg(values[0])); //记录日志
+        RecordData(QStringLiteral("批量写入寄存器地址失败：%1，值：%2").arg(address+1).arg(values[1])); //记录日志
+        RecordData(QStringLiteral("批量写入寄存器地址失败：%1，值：%2").arg(address+2).arg(values[2])); //记录日志
+        RecordData(QStringLiteral("批量写入寄存器地址失败：%1，值：%2").arg(address+3).arg(values[3])); //记录日志
+        RecordData(QStringLiteral("批量写入寄存器地址失败：%1，值：%2").arg(address+4).arg(values[4])); //记录日志
+    }
 }
 void PolePieceMeasureWin::on_btnBatchReadPlc_clicked()//批量读取值
 {
     quint16 address = CommunicateUi->editBatchReadStartAdress->text().toInt(); // 要读取的起始地址值
     quint16 num = CommunicateUi->editBatchReadNumPlc->text().toInt(); // 要读取的数量
 	QVector<quint16> values(num); // 创建一个大小为 num 的 vector 来存储读取的值
-	plc->readValues(Communication::AreaDM, address,num, values); //批量读取寄存器::Area0, 0x0000, 0x0001); //读取寄存器
+	int nRet = plc->readValues(Communication::AreaDM, address,num, values); //批量读取寄存器::Area0, 0x0000, 0x0001); //读取寄存器
+    if (nRet)
+    {
+		RecordData(QStringLiteral("批量读取寄存器地址成功：%1，值：%2").arg(address).arg(values[0])); //记录日志
+		RecordData(QStringLiteral("批量读取寄存器地址成功：%1，值：%2").arg(address+1).arg(values[1])); //记录日志
+		RecordData(QStringLiteral("批量读取寄存器地址成功：%1，值：%2").arg(address+2).arg(values[2])); //记录日志
+		RecordData(QStringLiteral("批量读取寄存器地址成功：%1，值：%2").arg(address+3).arg(values[3])); //记录日志
+		RecordData(QStringLiteral("批量读取寄存器地址成功：%1，值：%2").arg(address+4).arg(values[4])); //记录日志
+
+        }
+    else
+	{
+		RecordData(QStringLiteral("批量读取寄存器地址失败：%1，值：%2").arg(address).arg(values[0])); //记录日志
+		RecordData(QStringLiteral("批量读取寄存器地址失败：%1，值：%2").arg(address+1).arg(values[1])); //记录日志
+		RecordData(QStringLiteral("批量读取寄存器地址失败：%1，值：%2").arg(address+2).arg(values[2])); //记录日志
+		RecordData(QStringLiteral("批量读取寄存器地址失败：%1，值：%2").arg(address+3).arg(values[3])); //记录日志
+		RecordData(QStringLiteral("批量读取寄存器地址失败：%1，值：%2").arg(address+4).arg(values[4])); //记录日志
+    }
     //editReadRegisterValue1
 	CommunicateUi->editReadRegisterValue1->setText(QString::number(values[0]));
 	CommunicateUi->editReadRegisterValue2->setText(QString::number(values[1]));
@@ -1649,7 +1721,7 @@ void PolePieceMeasureWin::on_btnLoadPointsToExcel_clicked()
 {
 
     // 打开文件选择对话框，支持的格式为PLY和PCD
-    QString fileName = QFileDialog::getOpenFileName(this, tr("Open Point Cloud File"), "", tr("Point Cloud Files (*.ply *.pcd)"));
+    QString fileName = QFileDialog::getOpenFileName(this, QStringLiteral("Open Point Cloud File"), "", QStringLiteral("Point Cloud Files (*.ply *.pcd)"));
 
     // 如果未选择文件，则返回
     if (fileName.isEmpty()) {
@@ -1680,7 +1752,7 @@ void PolePieceMeasureWin::on_btnLoadPointsToExcel_clicked()
     // 检查文件加载是否成功
     if (result != 0)
     {
-        QMessageBox::critical(this, tr("Error"), tr("无法打开点云文件（路径需要全英文）"));
+        QMessageBox::critical(this, QStringLiteral("Error"), QStringLiteral("无法打开点云文件（路径需要全英文）"));
         return;
     }
 

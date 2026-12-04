@@ -139,6 +139,9 @@ void Communication::run()
 		QElapsedTimer cycle;
 		cycle.start();
 
+		// 先处理界面线程排队的手动读/写（本线程独占 socket）
+		processPendingManualRequest();
+
 		// ---------------- 1. 连接 / 断线自动重连（指数退避） ----------------
 		if (!connected)
 		{
@@ -161,7 +164,8 @@ void Communication::run()
 			failCount = 0;
 			backoffMs = 500;
 			lastOut.clear();
-			emit sendCommunicateMessage(QStringLiteral("PLC已连接：%1:%2").arg(m_ip).arg(m_port));
+			emit sendCommunicateMessage(QStringLiteral("PLC已连接：%1:%2（PLC节点=%3，本机节点=%4）")
+				.arg(m_ip).arg(m_port).arg(m_serverNode).arg(m_clientNode));
 		}
 		
 		QString err;
@@ -171,7 +175,14 @@ void Communication::run()
 		QVector<float> trigDone;
 		if (!readReals(AreaDM, kAddrTriggerDone, 4, trigDone, m_timeoutMs))
 			err = QStringLiteral("读 D2300~D2307（触发/完成）失败：%1").arg(m_lastError);
-
+		else
+		{
+			QString v1 = QStringLiteral("批量读取寄存器地址成功：%1，值：%2").arg(kAddrTriggerDone).arg(trigDone[0]) ;
+			QString v2 = QStringLiteral("批量读取寄存器地址成功：%1，值：%2").arg(kAddrTriggerDone+2).arg(trigDone[1]) ;;
+			QString v3 = QStringLiteral("批量读取寄存器地址成功：%1，值：%2").arg(kAddrTriggerDone+4).arg(trigDone[2]) ;;
+			QString v4 = QStringLiteral("批量读取寄存器地址成功：%1，值：%2").arg(kAddrTriggerDone+6).arg(trigDone[3]) ;;
+			emit sendCommunicateMessage(v1+"\r\n"+ v2 + "\r\n"+ v3 + "\r\n"+ v4 + "\r\n");
+		}
 		// 2.2 缓存位实时编码值：D2330~D2333
 		QVector<float> encoders;
 		if (err.isEmpty() && !readReals(AreaDM, kAddrCacheEncoder, 2, encoders, m_timeoutMs))
@@ -276,17 +287,30 @@ void Communication::run()
 				lastOut = out;
 				QMutexLocker lock(&m_dataMutex);
 				m_commands = cmd;   // 存回（含心跳和自动清零的结果），界面可查
+		 
+			QString v1 = QStringLiteral("批量写入寄存器地址成功：%1，值：%2").arg(kAddrTriggerDone).arg(trigDone[0]);
+			QString v2 = QStringLiteral("批量写入寄存器地址成功：%1，值：%2").arg(kAddrTriggerDone + 2).arg(trigDone[1]);;
+			QString v3 = QStringLiteral("批量写入寄存器地址成功：%1，值：%2").arg(kAddrTriggerDone + 4).arg(trigDone[2]);;
+			QString v4 = QStringLiteral("批量写入寄存器地址成功：%1，值：%2").arg(kAddrTriggerDone + 6).arg(trigDone[3]);;
+			emit sendCommunicateMessage(v1 + "\r\n" + v2 + "\r\n" + v3 + "\r\n" + v4 + "\r\n");
+		 
 			}
 		}
 
 		// ---------------- 4. 周期控制（可被 stopPlcPolling() 打断） ----------------
 		for (int waited = int(cycle.elapsed()); waited < m_intervalMs && !isInterruptionRequested(); waited += 10)
-			QThread::msleep(10);
+		{
+			QMutexLocker locker(&m_manualMutex);
+			if (m_pendingManual != nullptr)
+				break;                    // 有手动读/写排队，立即进入下一轮处理
+			m_manualCond.wait(&m_manualMutex, 10);
+		}
 	}
 
 	if (connected)
 		disconnectPLC();
 	m_pollingActive = false;
+	failPendingManualRequest(QStringLiteral("PLC实时轮询已停止"));
 }
 
 // 连接欧姆龙PLC（FINS/TCP，本软件作为客户端）
@@ -352,32 +376,57 @@ bool Communication::connectPLCInternal(const QString& ip, quint16 port, int time
 		return false;
 	}
 
-	// 3. 接收 20 字节连接应答
+	// 3. 接收连接应答：先收 16 字节 FINS/TCP 头，再按 Length 字段收剩余内容
+	//    应答格式（FINS/TCP header）：
+	//    Header(4) + Length(4) + Command(4) + ErrorCode(4)
+	//    + 客户端节点号(4) + 服务端(PLC)节点号(4)
 	QByteArray response;
-	if (!readExact(24, response, remainingMs()))
-	//if (!readExact(20, response, remainingMs()))
+	if (!readExact(16, response, remainingMs()))
 	{
-		
-
-		m_lastError = QStringLiteral("接收FINS/TCP连接应答失败");
-		if (emitError)
-			emit sendCommunicateMessage(m_lastError); // 发送通信错误信息 
-		disconnectPLC();
-		return false;
-	}
-	if (response.left(4) != QByteArrayLiteral("FINS")
-		|| readU32(response.mid(4, 4)) != 16
-		//|| readU32(response.mid(4, 4)) != 12
-		|| readU32(response.mid(8, 4)) != FinsTcpCommand_ConnectR)
-		//|| readU32(response.mid(8, 4)) != FinsTcpCommand_Connect)
-	{
-		qDebug() << "应答长度:" << response.size()
-			<< "内容:" << response.toHex(' ');
-		m_lastError = QStringLiteral("FINS/TCP连接应答格式错误");
+		m_lastError = QStringLiteral("接收FINS/TCP连接应答失败：%1").arg(m_sock->errorString());
 		if (emitError)
 			emit sendCommunicateMessage(m_lastError);
 		disconnectPLC();
 		return false;
+	}
+	if (response.left(4) != QByteArrayLiteral("FINS"))
+	{
+		qDebug() << "应答长度:" << response.size()
+			<< "内容:" << response.toHex(' ');
+		m_lastError = QStringLiteral("FINS/TCP连接应答格式错误（帧头不是FINS）");
+		if (emitError)
+			emit sendCommunicateMessage(m_lastError);
+		disconnectPLC();
+		return false;
+	}
+
+	const quint32 length = readU32(response.mid(4, 4));
+	const quint32 command = readU32(response.mid(8, 4));
+	if (command != FinsTcpCommand_ConnectR || length < 8 || length > 1024)
+	{
+		qDebug() << "应答长度:" << response.size()
+			<< "内容:" << response.toHex(' ');
+		m_lastError = QStringLiteral("FINS/TCP连接应答格式错误（命令码或长度不对）");
+		if (emitError)
+			emit sendCommunicateMessage(m_lastError);
+		disconnectPLC();
+		return false;
+	}
+
+	// Length 从命令码开始计算，已收到命令(4)+错误码(4)，继续收剩余部分
+	const qint64 bodyLen = qint64(length) - 8;
+	if (bodyLen > 0)
+	{
+		QByteArray body;
+		if (!readExact(bodyLen, body, remainingMs()))
+		{
+			m_lastError = QStringLiteral("接收FINS/TCP连接应答失败：%1").arg(m_sock->errorString());
+			if (emitError)
+				emit sendCommunicateMessage(m_lastError);
+			disconnectPLC();
+			return false;
+		}
+		response.append(body);
 	}
 
 	const quint32 errorCode = readU32(response.mid(12, 4));
@@ -390,11 +439,21 @@ bool Communication::connectPLCInternal(const QString& ip, quint16 port, int time
 		return false;
 	}
 
-	// 保存PLC分配的客户端节点号
-	const quint32 assignedNode = readU32(response.mid(20, 4));
-	//const quint32 assignedNode = readU32(response.mid(16, 4));
-	if (assignedNode != 0 && assignedNode <= 0xFE)
-		m_clientNode = quint8(assignedNode);
+	// 应答第 16~19 字节：PLC 分配给客户端的 FINS 节点号（请求填 0 时由 PLC 自动分配）
+	if (response.size() >= 20)
+	{
+		const quint32 clientNode = readU32(response.mid(16, 4));
+		if (clientNode != 0 && clientNode <= 0xFE)
+			m_clientNode = quint8(clientNode);
+	}
+	// 应答第 20~23 字节：PLC（服务端）自己的 FINS 节点号
+	// 后续 FINS 帧的 DA1 必须用它，不能固定为 1（否则读 D 区会失败）
+	if (response.size() >= 24)
+	{
+		const quint32 serverNode = readU32(response.mid(20, 4));
+		if (serverNode != 0 && serverNode <= 0xFE)
+			m_serverNode = quint8(serverNode);
+	}
 
 	return true;
 }
@@ -439,14 +498,25 @@ bool Communication::readValue(FinsArea area, quint16 address, quint16& value, in
 bool Communication::readValues(FinsArea area, quint16 startAddress, quint16 count,
 	QVector<quint16>& values, int timeoutMs)
 {
-	m_lastError.clear();
-	if (m_pollingActive && QThread::currentThread() != this)
+	values.clear();
+
+	// 轮询线程运行期间，界面线程的读写必须排到轮询线程执行，
+	// 不能直接操作 socket（QTcpSocket 只能在创建它的线程里用）
+	if (m_pollingActive.load() && QThread::currentThread() != this)
 	{
-		m_lastError = QStringLiteral("PLC实时轮询已启动：界面线程请用 setPublishCommands()/lastSignals()，不要直接读写");
-		return false;
+		ManualRequest request;
+		request.write = false;
+		request.area = area;
+		request.address = startAddress;
+		request.count = count;
+		request.timeoutMs = timeoutMs;
+		if (!postManualRequest(request))
+			return false;
+		values = request.readValues;
+		return true;
 	}
 
-	values.clear();
+	m_lastError.clear();
 
 	if (!isConnected())
 	{
@@ -511,13 +581,21 @@ bool Communication::writeValue(FinsArea area, quint16 address, quint16 value, in
 bool Communication::writeValues(FinsArea area, quint16 startAddress,
 	const QVector<quint16>& values, int timeoutMs)
 { 
-	m_lastError.clear();
-	if (m_pollingActive && QThread::currentThread() != this)
+	// 轮询线程运行期间，界面线程的读写必须排到轮询线程执行，
+	// 不能直接操作 socket（QTcpSocket 只能在创建它的线程里用）
+	if (m_pollingActive.load() && QThread::currentThread() != this)
 	{
-		m_lastError = QStringLiteral("PLC实时轮询已启动：界面线程请用 setPublishCommands()/lastSignals()，不要直接读写");
-		return false;
+		ManualRequest request;
+		request.write = true;
+		request.area = area;
+		request.address = startAddress;
+		request.count = quint16(values.size());
+		request.values = values;
+		request.timeoutMs = timeoutMs;
+		return postManualRequest(request);
 	}
 
+	m_lastError.clear();
 
 	if (!isConnected())
 	{
@@ -772,14 +850,22 @@ void Communication::getConnectInfo(const QString& ip, quint16 port)
 // ==================== 实时轮询接口 ====================
 void Communication::startPlcPolling(const QString& ip, quint16 port, int intervalMs)
 {
+	// 已在轮询：同一地址直接忽略；地址变了则先停掉旧线程再重启，
+	// 否则用户改了 IP 再点“连接PLC”会一直用旧地址重试，表现为一直连不上
 	if (isRunning())
-		return;                       // 已在轮询，重复启动直接忽略
+	{
+		if (m_ip == ip && m_port == port)
+			return;
+		stopPlcPolling();
+	}
 
 	m_ip = ip;
 	m_port = port;
 	m_intervalMs = qBound(20, intervalMs, 5000);
 	m_lastError.clear();
 
+	// 先置位，避免界面线程在 run() 刚启动时直接去操作 socket
+	m_pollingActive = true;
 	start();                          // run() 里完成连接 + 读写 + 重连
 }
 
@@ -794,6 +880,90 @@ void Communication::stopPlcPolling()
 		if (m_sock != nullptr)
 			m_sock->abort();          // 卡在 waitFor 上时强断，让 run() 尽快退出
 		wait(1000);
+	}
+}
+
+// 界面线程调用：把手动读/写请求交给轮询线程，并等待结果
+bool Communication::postManualRequest(ManualRequest& request)
+{
+	QMutexLocker locker(&m_manualMutex);
+
+	if (!m_pollingActive.load() || !isRunning())
+	{
+		request.error = QStringLiteral("PLC实时轮询未运行");
+		return false;
+	}
+	if (m_pendingManual != nullptr)
+	{
+		request.error = QStringLiteral("PLC实时轮询线程正忙，请稍后再试");
+		return false;
+	}
+
+	m_pendingManual = &request;
+	m_manualCond.wakeAll();
+
+	QElapsedTimer timer;
+	timer.start();
+	// 轮询线程可能正卡在一次 socket 超时或重连退避里，等待时间给足
+	const int waitMs = request.timeoutMs + 5000;
+	while (!request.done)
+	{
+		const int remaining = waitMs - int(timer.elapsed());
+		if (remaining <= 0)
+		{
+			if (m_pendingManual == &request)
+				m_pendingManual = nullptr;
+			request.error = QStringLiteral("等待PLC轮询线程执行读写超时");
+			return false;
+		}
+		m_manualCond.wait(&m_manualMutex, remaining);
+	}
+
+	return request.ok;
+}
+
+// 轮询线程调用：执行排队的手动读/写
+void Communication::processPendingManualRequest()
+{
+	ManualRequest* request = nullptr;
+	{
+		QMutexLocker locker(&m_manualMutex);
+		request = m_pendingManual;
+		m_pendingManual = nullptr;
+	}
+	if (request == nullptr)
+		return;
+
+	bool ok = false;
+	if (request->write)
+		ok = writeValues(request->area, request->address, request->values, request->timeoutMs);
+	else
+		ok = readValues(request->area, request->address, request->count, request->readValues, request->timeoutMs);
+
+	const QString operation = request->write ? QStringLiteral("写入") : QStringLiteral("读取");
+	if (ok)
+		emit sendCommunicateMessage(QStringLiteral("PLC手动%1成功").arg(operation));
+	else
+		emit sendCommunicateMessage(QStringLiteral("PLC手动%1失败：%2").arg(operation, m_lastError));
+
+	QMutexLocker locker(&m_manualMutex);
+	request->ok = ok;
+	request->error = m_lastError;
+	request->done = true;
+	m_manualCond.wakeAll();
+}
+
+// 轮询线程退出时，唤醒还在等待的手动请求，避免界面线程一直卡住
+void Communication::failPendingManualRequest(const QString& reason)
+{
+	QMutexLocker locker(&m_manualMutex);
+	if (m_pendingManual != nullptr)
+	{
+		m_pendingManual->ok = false;
+		m_pendingManual->error = reason;
+		m_pendingManual->done = true;
+		m_pendingManual = nullptr;
+		m_manualCond.wakeAll();
 	}
 }
 

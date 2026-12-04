@@ -1774,11 +1774,11 @@ void PolePieceMeasureWin::on_btnCommunication_clicked()//通信窗口
             iniSettingParam();
             on_btnReadPLCReister_clicked();
             });
-        connect(CommunicateUi->btnWriteReister, &QPushButton::clicked, this, [this]() {
+        connect(CommunicateUi->btnBatchWritePlc, &QPushButton::clicked, this, [this]() {
             iniSettingParam();
             on_btnBatchWritePlc_clicked();
             });
-        connect(CommunicateUi->btnReadReister, &QPushButton::clicked, this, [this]() {
+        connect(CommunicateUi->btnBatchReadPlc, &QPushButton::clicked, this, [this]() {
             iniSettingParam();
             on_btnBatchReadPlc_clicked();
             });

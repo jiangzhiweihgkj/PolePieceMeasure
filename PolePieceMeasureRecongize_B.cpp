@@ -381,7 +381,11 @@ bool PolePieceMeasureWin::multifyRecognize_B(std::vector< pcl::PointCloud<pcl::P
 			double depth = pointToLineDistance3D(single_threePoint.leftShoulder, single_threePoint.rightShoulder, single_threePoint.downShoulder);
 			width = 1000 * width + InfoSuanFa.edit_Width_B_Coefficient.toFloat();
 			depth = 1000 * depth + InfoSuanFa.edit_Depth_B_Coefficient.toFloat();
-			Calucate_Width_Depth_B.m_width.push_back(width);
+			// 如果 theta 是角度，需要先转换
+			double thetaDeg = InfoSuanFa.editCycleLineAngle.toFloat();
+			double rad = qDegreesToRadians(thetaDeg);  // 角度 → 弧度
+			double result2 = qCos(rad);                // 结果约为 0.5
+			Calucate_Width_Depth_B.m_width.push_back(width* result2);
 			Calucate_Width_Depth_B.m_depth.push_back(depth);
 		} 
 	}
@@ -992,7 +996,7 @@ void  PolePieceMeasureWin::onslotReceiveCloud_B()
 	//  roi_cloud = roiAcquire(source_cloud, roiPercent, centerPercent);//划定一个ROI范围
 	ui->tableFrame_B->clearContents();    // 清空单元格内容，表头不变
 	ui->tableFrame_B->setRowCount(0);    // 设置为0行，彻底清空内容，表头依然会显示
-	updateViewer(source_cloud_B);
+ 	ui->openGLWidget_Result_B->showPointCloud(source_cloud_B);
 	if (ui->checkBox_auto->isChecked())
 	{
 		on_btnTestShow_clicked();

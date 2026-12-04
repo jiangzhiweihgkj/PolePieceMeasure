@@ -13,6 +13,7 @@
 #include <QString>
 #include <QDateTime>
 #include <QMutex>
+#include <QWaitCondition>
 #include <atomic>
 
 //QT_BEGIN_NAMESPACE
@@ -182,6 +183,28 @@ private:
 	PlcSignals m_signals;          // 最近一次读到的信号
 	PlcCommands m_commands;        // 待写出的信号
 	std::atomic<bool> m_pollingActive{ false };
+
+	// 轮询运行期间，界面线程的手动读/写不能直接碰 socket，
+	// 必须排到轮询线程里执行（否则原实现会直接返回失败）
+	struct ManualRequest
+	{
+		bool write = false;
+		FinsArea area = AreaDM;
+		quint16 address = 0;
+		quint16 count = 0;
+		QVector<quint16> values;      // 要写入的数据
+		QVector<quint16> readValues;  // 读取结果
+		int timeoutMs = 3000;
+		bool done = false;
+		bool ok = false;
+		QString error;
+	};
+	bool postManualRequest(ManualRequest& request);
+	void processPendingManualRequest();
+	void failPendingManualRequest(const QString& reason);
+	QWaitCondition m_manualCond;
+	QMutex m_manualMutex;
+	ManualRequest* m_pendingManual = nullptr;
 
 };
 

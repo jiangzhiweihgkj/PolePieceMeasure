@@ -140,11 +140,11 @@ void PolePieceMeasureWin::on_btndebug_A_clicked()//debug
 		bool result = StartRecongize(roi_cloud);//改成void类型		 
 		if (RightMostIndex)
 		{
- 			centerPercent = centerPercent + 0.5;
+ 			centerPercent = centerPercent + 2.5;
  		}		
 		if (LeftMostIndex)
 		{
- 			centerPercent = centerPercent - 0.5;
+ 			centerPercent = centerPercent - 2.5;
 		}
 		if(!RightMostIndex && !LeftMostIndex)
 		{
@@ -1465,10 +1465,13 @@ std::vector<pcl::PointCloud<pcl::PointXYZ>::Ptr> PolePieceMeasureWin::separateCl
 		{
 			continue;
 		}
-
+		// 如果 theta 是角度，需要先转换
+		double thetaDeg = InfoSuanFa.editCycleLineAngle.toFloat();
+		double rad = qDegreesToRadians(thetaDeg);  // 角度 → 弧度
+		double result2 = qCos(rad);                // 结果约为 0.5
 		ID_SELECT.push_back(i);
 		vectorThreePoints.push_back(single_threePoint);
-		Calucate_Width_Depth.m_width.push_back(width);
+		Calucate_Width_Depth.m_width.push_back(width* result2);
 		Calucate_Width_Depth.m_depth.push_back(depth);
 	}
 

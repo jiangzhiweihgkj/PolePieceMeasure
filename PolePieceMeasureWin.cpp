@@ -298,7 +298,7 @@ PolePieceMeasureWin::PolePieceMeasureWin(QWidget *parent)
 
          if (!std::isnan(x) && !std::isnan(y) && !std::isnan(z))
          {
-             ui->openGLWidget_Result->setPickSphereSize(true, 0.001);
+             ui->openGLWidget_Result->setPickSphereSize(true, 0.0005);
              QString msg = QStringLiteral("A拾取点坐标: x=%1, y=%2, z=%3")
                  .arg(x, 0, 'f', 6)
                  .arg(y, 0, 'f', 6)
@@ -315,8 +315,9 @@ PolePieceMeasureWin::PolePieceMeasureWin(QWidget *parent)
          double x2, double y2, double z2,
          double dist) {
              if (!std::isnan(dist)) {
-                 ui->openGLWidget_Result->setPickSphereSize(false, 0.001);
-                 RecordData(QStringLiteral("A两点距离为: %1 um").arg(dist*1000));
+                 ui->openGLWidget_Result->setPickSphereSize(false, 0.0005);
+                 double deltaZ = std::abs(z2 - z1);
+                 RecordData(QStringLiteral("A两点距离为: %1 um 高度差为： %2 um").arg(dist*1000).arg(deltaZ*1000));
              }
          });
      // 设置hgHMI_PCLViewerWidget_B的点拾取回调
@@ -324,7 +325,7 @@ PolePieceMeasureWin::PolePieceMeasureWin(QWidget *parent)
 
          if (!std::isnan(x) && !std::isnan(y) && !std::isnan(z))
          {
-             ui->openGLWidget_Result_B->setPickSphereSize(true, 0.001);
+             ui->openGLWidget_Result_B->setPickSphereSize(true, 0.0005);
              QString msg = QStringLiteral("B拾取点坐标: x=%1, y=%2, z=%3")
                  .arg(x, 0, 'f', 6)
                  .arg(y, 0, 'f', 6)
@@ -341,8 +342,9 @@ PolePieceMeasureWin::PolePieceMeasureWin(QWidget *parent)
          double x2, double y2, double z2,
          double dist) {
              if (!std::isnan(dist)) {
-                 ui->openGLWidget_Result_B->setPickSphereSize(false, 0.001);
-                 RecordData(QStringLiteral("B两点距离为: %1 um").arg(dist*1000));
+                 ui->openGLWidget_Result_B->setPickSphereSize(false, 0.0005);
+                 double deltaZ = std::abs(z2 - z1);
+                 RecordData(QStringLiteral("B两点距离为: %1 um 高度差为： %2 um").arg(dist * 1000).arg(deltaZ * 1000));
              }
          }); 
      // 设置状态栏样式

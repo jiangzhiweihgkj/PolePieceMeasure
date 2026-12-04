@@ -228,7 +228,7 @@ void CallOneTimes_B::run()
 			int result = pcl::io::savePLYFileBinary(path.toStdString(), *cloudsResult_B);
 			cloudsResultDeal = cloudsResult_B; 
 			emit onsendStatus(QStringLiteral("点云保存成功"));
-			emit onsendCloudDeal();
+			emit onsendCloudDeal_B();
  			ThreadStatus = CallOneTimes_B::SYS_NOWORK;
 		}
 		break;
