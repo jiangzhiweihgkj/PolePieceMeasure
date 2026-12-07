@@ -646,6 +646,8 @@ void PolePieceMeasureWin::on_btnTestShow_clicked()//识别
 		ui->Result_B->setText(QStringLiteral("NG"));
 		ui->Result_B->setStyleSheet(QStringLiteral("color: rgb(255,0,0);"));          // ��ɫ 
 		RecordData(QStringLiteral("识别失败：未找到有效肩点"), 2);
+		plc->setCamera2Command(0.0f, 11.0f);
+
 		return;
 	}
 	Result_B_Show();
@@ -870,7 +872,9 @@ void PolePieceMeasureWin::Result_B_Show()//结果显示
 		_callOneTimes->class_A_B.State_B = CallOneTimes::SYS_RESULT_FEEDBACK;
 
 		double huancunjuli = _callOneTimes->class_A_B.Result_B.Number_CameraHuanCunDis;
-		send2DVisionCommand(QStringLiteral("3D2,RESULT,%1,%2,OK\r\n").arg(_callOneTimes->class_A_B.Result_B.Number_CameraCaptures).arg(huancunjuli)); QString path = CreateOkNgTimeDir(ParamUi->editOutPath->text(), true) + "/OK.ply";
+		//send2DVisionCommand(QStringLiteral("3D2,RESULT,%1,%2,OK\r\n").arg(_callOneTimes->class_A_B.Result_B.Number_CameraCaptures).arg(huancunjuli)); QString path = CreateOkNgTimeDir(ParamUi->editOutPath->text(), true) + "/OK.ply";
+		plc->setCamera2Command(0.0f, 10.0f); 
+		QString path = CreateOkNgTimeDir(ParamUi->editOutPath_Result->text(), true) + "/OK.ply";
 		int result = pcl::io::savePLYFileBinary(path.toStdString(), *source_cloud_B);
 		if (result != 0)
 		{
@@ -884,11 +888,13 @@ void PolePieceMeasureWin::Result_B_Show()//结果显示
 		//给服务器发送OK信号 片数+缓存距离  例如：3D1,RESULT,12,12.35,OK\r\n
 		_callOneTimes->class_A_B.State_B = CallOneTimes::SYS_RESULT_FEEDBACK; 
 		double huancunjuli = _callOneTimes->class_A_B.Result_B.Number_CameraHuanCunDis;
-		send2DVisionCommand(QStringLiteral("3D2,RESULT,%1,%2,NG\r\n").arg(_callOneTimes->class_A_B.Result_B.Number_CameraCaptures).arg(huancunjuli)); QString path = CreateOkNgTimeDir(ParamUi->editOutPath->text(), true) + "/OK.ply";
+		//send2DVisionCommand(QStringLiteral("3D2,RESULT,%1,%2,NG\r\n").arg(_callOneTimes->class_A_B.Result_B.Number_CameraCaptures).arg(huancunjuli)); QString path = CreateOkNgTimeDir(ParamUi->editOutPath->text(), true) + "/OK.ply";
+		plc->setCamera2Command(0.0f, 11.0f); 
+		QString path = CreateOkNgTimeDir(ParamUi->editOutPath_Result->text(), false) + "/NG.ply"; 
 		int result = pcl::io::savePLYFileBinary(path.toStdString(), *source_cloud_B);
 		if (result != 0)
 		{
-			RecordData(QStringLiteral("OK点云保存失败"), 2);
+			RecordData(QStringLiteral("NG点云保存失败"), 2);
 		}
 	}
 
@@ -924,14 +930,9 @@ void PolePieceMeasureWin::Result_B_Show()//结果显示
 	ui->Single_B_PointShow->addCustomPoints(customPts_B, Qt::green, 5);
 	ui->Single_B_PointShow->addCustomPoints(customPts_bottom_B, Qt::red, 5);
 	ui->Single_B_PointShow->setPointCloud(slice);
-
-
-
-
 }
 void PolePieceMeasureWin::Show_CurrentAB_Table_Show_B()
-{
-	
+{	
 	if (InfoSuanFa.editDetectedWidthMin.toDouble() < 1.000 * Calucate_Width_Depth_B.m_mean_width && 1.000 * Calucate_Width_Depth_B.m_mean_width < InfoSuanFa.editDetectedWidthMax.toDouble()
 		&& InfoSuanFa.editDetectedDepthMin.toDouble() < 1.000 * Calucate_Width_Depth_B.m_mean_depth && 1.000 * Calucate_Width_Depth_B.m_mean_depth < InfoSuanFa.editDetectedDepthMax.toDouble())
 	{

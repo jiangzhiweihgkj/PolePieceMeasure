@@ -6,8 +6,8 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>1577</width>
-    <height>1015</height>
+    <width>1472</width>
+    <height>943</height>
    </rect>
   </property>
   <property name="sizePolicy">
@@ -34,7 +34,7 @@ QWidget#SubWindowClass {
                                 stop:1 #0d0a1a);
     color: #e6edf7;
     font-family: &quot;Microsoft YaHei UI&quot;, &quot;Microsoft YaHei&quot;;
-    font-size: 14px;
+    font-size: 13px;
 }
 
 /* ========== 卡片面板 ========== */
@@ -273,13 +273,13 @@ QScrollBar::sub-line:vertical { height: 0; }
 QScrollBar::add-page:vertical,
 QScrollBar::sub-page:vertical { background: transparent; }</string>
   </property>
-  <layout class="QGridLayout" name="gridLayout_20">
+  <layout class="QGridLayout" name="gridLayout_22">
    <item row="0" column="0">
     <widget class="QGroupBox" name="groupBox_2">
      <property name="font">
       <font>
        <family>微软雅黑</family>
-       <pointsize>16</pointsize>
+            <pointsize>14</pointsize>
        <weight>75</weight>
        <bold>true</bold>
       </font>
@@ -314,7 +314,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
             </property>
             <property name="font">
              <font>
-              <pointsize>15</pointsize>
+              <pointsize>13</pointsize>
               <weight>75</weight>
               <bold>true</bold>
              </font>
@@ -349,7 +349,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
             </property>
             <property name="font">
              <font>
-              <pointsize>15</pointsize>
+              <pointsize>13</pointsize>
               <weight>75</weight>
               <bold>true</bold>
              </font>
@@ -379,7 +379,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
             </property>
             <property name="font">
              <font>
-              <pointsize>15</pointsize>
+              <pointsize>13</pointsize>
               <weight>75</weight>
               <bold>true</bold>
              </font>
@@ -399,7 +399,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
             </property>
             <property name="font">
              <font>
-              <pointsize>15</pointsize>
+              <pointsize>13</pointsize>
               <weight>75</weight>
               <bold>true</bold>
              </font>
@@ -429,7 +429,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
             </property>
             <property name="font">
              <font>
-              <pointsize>15</pointsize>
+              <pointsize>13</pointsize>
               <weight>75</weight>
               <bold>true</bold>
              </font>
@@ -452,7 +452,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
             </property>
             <property name="font">
              <font>
-              <pointsize>15</pointsize>
+              <pointsize>13</pointsize>
               <weight>75</weight>
               <bold>true</bold>
              </font>
@@ -477,7 +477,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
      <property name="font">
       <font>
        <family>微软雅黑</family>
-       <pointsize>16</pointsize>
+            <pointsize>14</pointsize>
        <weight>75</weight>
        <bold>true</bold>
       </font>
@@ -512,7 +512,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
             </property>
             <property name="font">
              <font>
-              <pointsize>15</pointsize>
+              <pointsize>13</pointsize>
               <weight>75</weight>
               <bold>true</bold>
              </font>
@@ -544,7 +544,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
             </property>
             <property name="font">
              <font>
-              <pointsize>15</pointsize>
+              <pointsize>13</pointsize>
               <weight>75</weight>
               <bold>true</bold>
              </font>
@@ -574,7 +574,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
             </property>
             <property name="font">
              <font>
-              <pointsize>15</pointsize>
+              <pointsize>13</pointsize>
               <weight>75</weight>
               <bold>true</bold>
              </font>
@@ -594,7 +594,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
             </property>
             <property name="font">
              <font>
-              <pointsize>15</pointsize>
+              <pointsize>13</pointsize>
               <weight>75</weight>
               <bold>true</bold>
              </font>
@@ -624,7 +624,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
             </property>
             <property name="font">
              <font>
-              <pointsize>15</pointsize>
+              <pointsize>13</pointsize>
               <weight>75</weight>
               <bold>true</bold>
              </font>
@@ -647,7 +647,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
             </property>
             <property name="font">
              <font>
-              <pointsize>15</pointsize>
+              <pointsize>13</pointsize>
               <weight>75</weight>
               <bold>true</bold>
              </font>
@@ -672,7 +672,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
      <property name="font">
       <font>
        <family>微软雅黑</family>
-       <pointsize>16</pointsize>
+            <pointsize>14</pointsize>
        <weight>75</weight>
        <bold>true</bold>
       </font>
@@ -705,7 +705,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
           </property>
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -737,7 +737,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
           </property>
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -769,7 +769,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
             </property>
             <property name="font">
              <font>
-              <pointsize>15</pointsize>
+              <pointsize>13</pointsize>
               <weight>75</weight>
               <bold>true</bold>
              </font>
@@ -789,7 +789,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
             </property>
             <property name="font">
              <font>
-              <pointsize>15</pointsize>
+              <pointsize>13</pointsize>
               <weight>75</weight>
               <bold>true</bold>
              </font>
@@ -819,7 +819,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
             </property>
             <property name="font">
              <font>
-              <pointsize>15</pointsize>
+              <pointsize>13</pointsize>
               <weight>75</weight>
               <bold>true</bold>
              </font>
@@ -839,7 +839,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
             </property>
             <property name="font">
              <font>
-              <pointsize>15</pointsize>
+              <pointsize>13</pointsize>
               <weight>75</weight>
               <bold>true</bold>
              </font>
@@ -871,7 +871,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
           </property>
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -894,7 +894,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
           </property>
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -917,7 +917,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
      <property name="font">
       <font>
        <family>微软雅黑</family>
-       <pointsize>16</pointsize>
+            <pointsize>14</pointsize>
        <weight>75</weight>
        <bold>true</bold>
       </font>
@@ -925,7 +925,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
      <property name="title">
       <string>工作输出路径</string>
      </property>
-     <layout class="QGridLayout" name="gridLayout_5">
+     <layout class="QGridLayout" name="gridLayout_21">
       <item row="0" column="0" colspan="3">
        <layout class="QHBoxLayout" name="horizontalLayout_10">
         <item>
@@ -938,7 +938,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
           </property>
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -958,7 +958,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
           </property>
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -978,7 +978,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
           </property>
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -1005,7 +1005,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
           </property>
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -1025,7 +1025,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
           </property>
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -1045,7 +1045,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
           </property>
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -1060,7 +1060,65 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
         </item>
        </layout>
       </item>
-      <item row="2" column="0">
+      <item row="2" column="0" colspan="3">
+       <layout class="QGridLayout" name="gridLayout_5">
+        <item row="0" column="0">
+         <widget class="QLabel" name="label_39">
+          <property name="minimumSize">
+           <size>
+            <width>0</width>
+            <height>40</height>
+           </size>
+          </property>
+          <property name="font">
+           <font>
+            <pointsize>13</pointsize>
+            <weight>75</weight>
+            <bold>true</bold>
+           </font>
+          </property>
+          <property name="text">
+           <string>工件配方输出路径：</string>
+          </property>
+         </widget>
+        </item>
+        <item row="0" column="1">
+         <widget class="QLineEdit" name="editJsonPath">
+          <property name="minimumSize">
+           <size>
+            <width>0</width>
+            <height>30</height>
+           </size>
+          </property>
+          <property name="font">
+           <font>
+            <pointsize>13</pointsize>
+            <weight>75</weight>
+            <bold>true</bold>
+           </font>
+          </property>
+          <property name="text">
+           <string/>
+          </property>
+         </widget>
+        </item>
+        <item row="0" column="2">
+         <widget class="QPushButton" name="btnOutPutDirectory_Json">
+          <property name="font">
+           <font>
+            <pointsize>13</pointsize>
+            <weight>75</weight>
+            <bold>true</bold>
+           </font>
+          </property>
+          <property name="text">
+           <string>浏览</string>
+          </property>
+         </widget>
+        </item>
+       </layout>
+      </item>
+      <item row="3" column="0">
        <widget class="QPushButton" name="btnSavePoint">
         <property name="minimumSize">
          <size>
@@ -1070,7 +1128,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
         </property>
         <property name="font">
          <font>
-          <pointsize>15</pointsize>
+          <pointsize>13</pointsize>
           <weight>75</weight>
           <bold>true</bold>
          </font>
@@ -1083,11 +1141,11 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
         </property>
        </widget>
       </item>
-      <item row="2" column="1">
+      <item row="3" column="1">
        <widget class="QPushButton" name="btnParamSave">
         <property name="font">
          <font>
-          <pointsize>15</pointsize>
+          <pointsize>13</pointsize>
           <weight>75</weight>
           <bold>true</bold>
          </font>
@@ -1100,11 +1158,11 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
         </property>
        </widget>
       </item>
-      <item row="2" column="2">
+      <item row="3" column="2">
        <widget class="QPushButton" name="btnParamRead">
         <property name="font">
          <font>
-          <pointsize>15</pointsize>
+          <pointsize>13</pointsize>
           <weight>75</weight>
           <bold>true</bold>
          </font>
@@ -1125,7 +1183,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
      <property name="font">
       <font>
        <family>微软雅黑</family>
-       <pointsize>16</pointsize>
+            <pointsize>14</pointsize>
        <weight>75</weight>
        <bold>true</bold>
       </font>
@@ -1134,7 +1192,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
       <string>控制输出</string>
      </property>
      <layout class="QGridLayout" name="gridLayout_7">
-      <item row="0" column="0">
+      <item row="0" column="0" colspan="2">
        <widget class="QPushButton" name="btnStartCollectPoint">
         <property name="minimumSize">
          <size>
@@ -1144,7 +1202,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
         </property>
         <property name="font">
          <font>
-          <pointsize>15</pointsize>
+          <pointsize>13</pointsize>
           <weight>75</weight>
           <bold>true</bold>
          </font>
@@ -1157,30 +1215,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
         </property>
        </widget>
       </item>
-      <item row="1" column="0">
-       <widget class="QPushButton" name="btnStartCollectPoint_B">
-        <property name="minimumSize">
-         <size>
-          <width>0</width>
-          <height>40</height>
-         </size>
-        </property>
-        <property name="font">
-         <font>
-          <pointsize>15</pointsize>
-          <weight>75</weight>
-          <bold>true</bold>
-         </font>
-        </property>
-        <property name="styleSheet">
-         <string notr="true"/>
-        </property>
-        <property name="text">
-         <string>B开始采集</string>
-        </property>
-       </widget>
-      </item>
-      <item row="0" column="1">
+      <item row="0" column="2" colspan="2">
        <widget class="QPushButton" name="btnStopCollectPoint">
         <property name="minimumSize">
          <size>
@@ -1190,7 +1225,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
         </property>
         <property name="font">
          <font>
-          <pointsize>15</pointsize>
+          <pointsize>13</pointsize>
           <weight>75</weight>
           <bold>true</bold>
          </font>
@@ -1203,7 +1238,30 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
         </property>
        </widget>
       </item>
-      <item row="1" column="1">
+      <item row="1" column="0" colspan="2">
+       <widget class="QPushButton" name="btnStartCollectPoint_B">
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>40</height>
+         </size>
+        </property>
+        <property name="font">
+         <font>
+          <pointsize>13</pointsize>
+          <weight>75</weight>
+          <bold>true</bold>
+         </font>
+        </property>
+        <property name="styleSheet">
+         <string notr="true"/>
+        </property>
+        <property name="text">
+         <string>B开始采集</string>
+        </property>
+       </widget>
+      </item>
+      <item row="1" column="2" colspan="2">
        <widget class="QPushButton" name="btnStopCollectPoint_B">
         <property name="minimumSize">
          <size>
@@ -1213,7 +1271,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
         </property>
         <property name="font">
          <font>
-          <pointsize>15</pointsize>
+          <pointsize>13</pointsize>
           <weight>75</weight>
           <bold>true</bold>
          </font>
@@ -1226,6 +1284,75 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
         </property>
        </widget>
       </item>
+      <item row="2" column="0">
+       <widget class="QPushButton" name="btnAddRecipe">
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>40</height>
+         </size>
+        </property>
+        <property name="font">
+         <font>
+          <pointsize>13</pointsize>
+          <weight>75</weight>
+          <bold>true</bold>
+         </font>
+        </property>
+        <property name="styleSheet">
+         <string notr="true"/>
+        </property>
+        <property name="text">
+         <string>新增配方</string>
+        </property>
+       </widget>
+      </item>
+      <item row="2" column="1" colspan="2">
+       <widget class="QPushButton" name="btnDeleteRecipe">
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>40</height>
+         </size>
+        </property>
+        <property name="font">
+         <font>
+          <pointsize>13</pointsize>
+          <weight>75</weight>
+          <bold>true</bold>
+         </font>
+        </property>
+        <property name="styleSheet">
+         <string notr="true"/>
+        </property>
+        <property name="text">
+         <string>删除配方</string>
+        </property>
+       </widget>
+      </item>
+      <item row="2" column="3">
+       <widget class="QPushButton" name="btnSaveRecipe">
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>40</height>
+         </size>
+        </property>
+        <property name="font">
+         <font>
+          <pointsize>13</pointsize>
+          <weight>75</weight>
+          <bold>true</bold>
+         </font>
+        </property>
+        <property name="styleSheet">
+         <string notr="true"/>
+        </property>
+        <property name="text">
+         <string>保存配方</string>
+        </property>
+       </widget>
+      </item>
      </layout>
     </widget>
    </item>
@@ -1234,7 +1361,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
      <property name="font">
       <font>
        <family>微软雅黑</family>
-       <pointsize>16</pointsize>
+            <pointsize>14</pointsize>
        <weight>75</weight>
        <bold>true</bold>
       </font>
@@ -1242,26 +1369,12 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
      <property name="title">
       <string>点检参数</string>
      </property>
-     <layout class="QGridLayout" name="gridLayout_19">
-      <item row="0" column="1">
-       <widget class="QPushButton" name="btnCheck_Spot_Recongize">
-        <property name="font">
-         <font>
-          <pointsize>15</pointsize>
-          <weight>75</weight>
-          <bold>true</bold>
-         </font>
-        </property>
-        <property name="text">
-         <string>点检识别A</string>
-        </property>
-       </widget>
-      </item>
+     <layout class="QGridLayout" name="gridLayout_20">
       <item row="0" column="0">
        <widget class="QPushButton" name="btnCheck_Spot">
         <property name="font">
          <font>
-          <pointsize>15</pointsize>
+          <pointsize>13</pointsize>
           <weight>75</weight>
           <bold>true</bold>
          </font>
@@ -1274,11 +1387,25 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
         </property>
        </widget>
       </item>
+      <item row="0" column="1">
+       <widget class="QPushButton" name="btnCheck_Spot_Recongize">
+        <property name="font">
+         <font>
+          <pointsize>13</pointsize>
+          <weight>75</weight>
+          <bold>true</bold>
+         </font>
+        </property>
+        <property name="text">
+         <string>点检识别A</string>
+        </property>
+       </widget>
+      </item>
       <item row="1" column="0">
        <widget class="QPushButton" name="btnCheck_Spot_B">
         <property name="font">
          <font>
-          <pointsize>15</pointsize>
+          <pointsize>13</pointsize>
           <weight>75</weight>
           <bold>true</bold>
          </font>
@@ -1295,7 +1422,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
        <widget class="QPushButton" name="btnCheck_Spot_Recongize_B">
         <property name="font">
          <font>
-          <pointsize>15</pointsize>
+          <pointsize>13</pointsize>
           <weight>75</weight>
           <bold>true</bold>
          </font>
@@ -1307,7 +1434,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
       </item>
       <item row="2" column="0" colspan="2">
        <layout class="QGridLayout" name="gridLayout_8">
-        <item row="0" column="0">
+        <item row="1" column="0">
          <widget class="QLabel" name="label_14">
           <property name="minimumSize">
            <size>
@@ -1317,7 +1444,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
           </property>
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -1327,7 +1454,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
           </property>
          </widget>
         </item>
-        <item row="0" column="1">
+        <item row="1" column="1">
          <widget class="QLineEdit" name="editCheck_Spot_Num">
           <property name="minimumSize">
            <size>
@@ -1337,7 +1464,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
           </property>
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -1347,12 +1474,12 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
           </property>
          </widget>
         </item>
-        <item row="0" column="2">
+        <item row="1" column="2">
          <widget class="QCheckBox" name="checkBoxCheck_Spot">
           <property name="font">
            <font>
             <family>Agency FB</family>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -1362,6 +1489,41 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
           </property>
           <property name="text">
            <string>点检</string>
+          </property>
+         </widget>
+        </item>
+        <item row="0" column="1">
+         <layout class="QGridLayout" name="gridLayout_19">
+          <item row="0" column="0">
+           <widget class="QComboBox" name="comboBoxCurrentJson">
+            <property name="font">
+             <font>
+              <pointsize>13</pointsize>
+              <weight>75</weight>
+              <bold>true</bold>
+             </font>
+            </property>
+           </widget>
+          </item>
+         </layout>
+        </item>
+        <item row="0" column="0">
+         <widget class="QLabel" name="label_38">
+          <property name="minimumSize">
+           <size>
+            <width>180</width>
+            <height>0</height>
+           </size>
+          </property>
+          <property name="font">
+           <font>
+            <pointsize>13</pointsize>
+            <weight>75</weight>
+            <bold>true</bold>
+           </font>
+          </property>
+          <property name="text">
+           <string>当前配方名称：</string>
           </property>
          </widget>
         </item>
@@ -1390,7 +1552,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
        <property name="font">
         <font>
          <family>微软雅黑</family>
-         <pointsize>16</pointsize>
+              <pointsize>14</pointsize>
          <weight>75</weight>
          <bold>true</bold>
         </font>
@@ -1412,7 +1574,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
           </property>
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -1432,7 +1594,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
           </property>
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -1452,7 +1614,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
           </property>
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -1478,7 +1640,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
           </property>
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -1498,7 +1660,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
           </property>
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -1518,7 +1680,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
           </property>
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -1544,7 +1706,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
           </property>
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -1564,7 +1726,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
           </property>
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -1590,7 +1752,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
           </property>
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -1616,7 +1778,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
           </property>
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -1636,7 +1798,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
           </property>
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -1656,7 +1818,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
           </property>
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -1670,7 +1832,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
          <widget class="QLabel" name="label_2">
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -1684,7 +1846,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
          <widget class="QLabel" name="label_26">
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -1698,7 +1860,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
          <widget class="QLabel" name="label_5">
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -1712,7 +1874,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
          <widget class="QLabel" name="label_29">
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -1730,7 +1892,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
        <property name="font">
         <font>
          <family>微软雅黑</family>
-         <pointsize>16</pointsize>
+              <pointsize>14</pointsize>
          <weight>75</weight>
          <bold>true</bold>
         </font>
@@ -1764,7 +1926,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
           </property>
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -1778,7 +1940,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
          <widget class="QLabel" name="label_4">
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -1792,7 +1954,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
          <widget class="QLabel" name="label_6">
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -1818,7 +1980,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
           </property>
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -1838,7 +2000,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
           </property>
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -1864,7 +2026,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
           </property>
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -1884,7 +2046,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
           </property>
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -1916,7 +2078,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
           </property>
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -1936,7 +2098,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
           </property>
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -1962,7 +2124,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
           </property>
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -1988,7 +2150,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
           </property>
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -2014,7 +2176,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
           </property>
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -2046,7 +2208,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
           </property>
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -2078,7 +2240,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
           </property>
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -2098,7 +2260,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
           </property>
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -2112,7 +2274,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
          <widget class="QLabel" name="label_35">
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -2142,7 +2304,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
        <property name="font">
         <font>
          <family>微软雅黑</family>
-         <pointsize>16</pointsize>
+              <pointsize>14</pointsize>
          <weight>75</weight>
          <bold>true</bold>
         </font>
@@ -2164,7 +2326,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
          <widget class="QLabel" name="label_12">
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -2178,7 +2340,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
          <widget class="QLabel" name="label_27">
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -2210,7 +2372,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
           </property>
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -2242,7 +2404,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
           </property>
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -2262,7 +2424,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
           </property>
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -2282,7 +2444,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
           </property>
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -2308,7 +2470,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
           </property>
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -2322,7 +2484,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
          <widget class="QLabel" name="label_10">
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -2348,7 +2510,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
           </property>
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -2368,7 +2530,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
           </property>
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -2388,7 +2550,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
           </property>
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -2402,7 +2564,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
          <widget class="QLabel" name="label_7">
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -2422,7 +2584,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
           </property>
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -2436,7 +2598,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
          <widget class="QLabel" name="label_13">
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -2456,7 +2618,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
           </property>
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -2470,7 +2632,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
          <widget class="QLabel" name="label_36">
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -2500,7 +2662,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
        <property name="font">
         <font>
          <family>微软雅黑</family>
-         <pointsize>16</pointsize>
+              <pointsize>14</pointsize>
          <weight>75</weight>
          <bold>true</bold>
         </font>
@@ -2522,7 +2684,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
           </property>
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -2542,7 +2704,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
           </property>
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -2562,7 +2724,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
           </property>
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -2588,7 +2750,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
           </property>
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -2608,7 +2770,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
           </property>
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -2628,7 +2790,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
           </property>
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -2654,7 +2816,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
           </property>
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -2674,7 +2836,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
           </property>
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -2694,7 +2856,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
           </property>
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -2720,7 +2882,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
           </property>
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -2740,7 +2902,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
           </property>
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -2760,7 +2922,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
           </property>
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -2792,7 +2954,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
           </property>
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -2806,7 +2968,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
          <widget class="QLabel" name="label_28">
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -2826,7 +2988,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
           </property>
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>
@@ -2840,7 +3002,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
          <widget class="QLabel" name="label_37">
           <property name="font">
            <font>
-            <pointsize>15</pointsize>
+            <pointsize>13</pointsize>
             <weight>75</weight>
             <bold>true</bold>
            </font>

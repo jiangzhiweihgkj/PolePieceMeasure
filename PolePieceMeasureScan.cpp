@@ -1884,9 +1884,10 @@ void PolePieceMeasureWin::onPlcSignalsUpdated()
 
         _callOneTimes->class_A_B.Result_A.Number_CameraCaptures++;//相机采集次数
         _callOneTimes->class_A_B.State_A = CallOneTimes::SYS_GRAB_SEND;//相机A发送系统状态
-        send2DVisionCommand(QStringLiteral("3D1,POSITION,%1\r\n").arg(_callOneTimes->class_A_B.Result_A.Number_CameraCaptures));
+        //send2DVisionCommand(QStringLiteral("3D1,POSITION,%1\r\n").arg(_callOneTimes->class_A_B.Result_A.Number_CameraCaptures));
         RecordData(QStringLiteral("相机1开始采集信号触发"));
-		//on_btnStartCollectPoint_clicked();
+        plc->setCamera1Command(10.0f, 0.0f);
+		on_btnStartCollectPoint_clicked();
     }
 	QThread::msleep(10); // 延时 10ms，避免两相机同时触发导致冲突
     if (cam2TriggerChanged && qAbs(lastCam2Trigger - 10.0f) < 1e-6)
@@ -1894,11 +1895,11 @@ void PolePieceMeasureWin::onPlcSignalsUpdated()
         _callOneTimes->class_A_B.Result_B.Number_CameraHuanCunDis = m_plcSignals.cacheEncoder2; //记录一下缓存距离
         _callOneTimes->class_A_B.Result_B.Number_CameraCaptures++;//相机采集次数
 		_callOneTimes->class_A_B.State_B = CallOneTimes::SYS_GRAB_SEND;//相机B发送系统状态
-        send2DVisionCommand(QStringLiteral("3D2,POSITION,%1\r\n").arg(_callOneTimes->class_A_B.Result_B.Number_CameraCaptures)); 
+        //send2DVisionCommand(QStringLiteral("3D2,POSITION,%1\r\n").arg(_callOneTimes->class_A_B.Result_B.Number_CameraCaptures)); 
         RecordData(QStringLiteral("相机2开始采集信号触发"));
-
+        plc->setCamera2Command(10.0f, 0.0f);
         //记录一下缓存距离
-		//on_btnStartCollectPoint_B_clicked();
+		on_btnStartCollectPoint_B_clicked();
     }
 }
 

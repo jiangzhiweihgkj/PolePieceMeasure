@@ -162,6 +162,7 @@ void PolePieceMeasureWin::on_btndebug_A_clicked()//debug
 		ui->Result_A->setText(QStringLiteral("NG"));
 		ui->Result_A->setStyleSheet(QStringLiteral("color: rgb(255,0,0);"));
 		RecordData(QStringLiteral("识别失败：未找到有效肩点"), 2);
+		plc->setCamera1Command(0.0f, 11.0f); 
 		return;
 	}
 	Result_A_Show();
@@ -1709,7 +1710,8 @@ void PolePieceMeasureWin::Result_A_Show()//结果显示
 		//给服务器发送OK信号 片数+缓存距离  例如：3D1,RESULT,12,12.35,OK\r\n
 		_callOneTimes->class_A_B.State_A = CallOneTimes::SYS_RESULT_FEEDBACK; 
 		double huancunjuli = _callOneTimes->class_A_B.Result_A.Number_CameraHuanCunDis;
-		send2DVisionCommand(QStringLiteral("3D1,RESULT,%1,%2,OK\r\n").arg(_callOneTimes->class_A_B.Result_A.Number_CameraCaptures).arg(huancunjuli));
+		//send2DVisionCommand(QStringLiteral("3D1,RESULT,%1,%2,OK\r\n").arg(_callOneTimes->class_A_B.Result_A.Number_CameraCaptures).arg(huancunjuli));
+		plc->setCamera1Command(0.0f, 10.0f);
 		QString path = CreateOkNgTimeDir(ParamUi->editOutPath->text(), true) + "/OK.ply";
 		int result = pcl::io::savePLYFileBinary(path.toStdString(), *source_cloud);
 		if (result != 0)
@@ -1724,7 +1726,8 @@ void PolePieceMeasureWin::Result_A_Show()//结果显示
 		//给服务器发送OK信号 片数+缓存距离  例如：3D1,RESULT,12,12.35,OK\r\n
 		_callOneTimes->class_A_B.State_A = CallOneTimes::SYS_RESULT_FEEDBACK;
 		double huancunjuli = _callOneTimes->class_A_B.Result_A.Number_CameraHuanCunDis;
-		send2DVisionCommand(QStringLiteral("3D1,RESULT,%1,%2,NG\r\n").arg(_callOneTimes->class_A_B.Result_A.Number_CameraCaptures).arg(huancunjuli));
+		//send2DVisionCommand(QStringLiteral("3D1,RESULT,%1,%2,NG\r\n").arg(_callOneTimes->class_A_B.Result_A.Number_CameraCaptures).arg(huancunjuli));
+		plc->setCamera1Command(0.0f, 11.0f);
 
 		QString path = CreateOkNgTimeDir(ParamUi->editOutPath->text(), false)+"/NG.ply";//创建 年月日/OK|NG/时刻 目录;//创建 年月日/OK|NG/时刻 目录
 		int result = pcl::io::savePLYFileBinary(path.toStdString(), *source_cloud);

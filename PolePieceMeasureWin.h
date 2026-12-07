@@ -20,6 +20,8 @@
 #include <QTcpSocket>
 #include <QTimer>
 #include <QtCharts/QChartView >
+#include <QInputDialog >
+
 #include <pcl/visualization/pcl_visualizer.h>
 #include <pcl/point_types.h>
 #include <pcl/point_cloud.h>
@@ -60,6 +62,12 @@
 #include <QGraphicsTextItem>
 //数学计算
 #include <QtMath>
+#include <QJsonParseError>
+#include <QJsonObject>
+#include <QJsonDocument>
+#include <QDir>
+#include <QFileInfo>
+#include <QSignalBlocker>
 
 #include <QFile>
 #include "DataExcel.h"
@@ -443,6 +451,7 @@ private:
          QString Camra_B_IP;//相机IP
          QString PointOutPath;  //点云输出路径
          QString PointOutPath_B;  //点云B输出路径
+         QString PointOutPath_Json;  //点云B输出路径
          QString CameraConnectState_A;  //相机连接状态
          QString CameraConnectState_B;  //相机连接状态
      }InfoCamera;
@@ -651,6 +660,23 @@ private Q_SLOTS:
          Work* m_workThread = nullptr;
 		 Work* m_workThread_B = nullptr;
          void startWork();
+#pragma endregion
+
+#pragma region   配方读写
+     public:
+
+         QMap<QString, QString> recipeFileMap;// 方案列表: json文件名 → 文件完整路径
+         QString currentLoadedRecipeFile;    // 当前所加载配方名称 (json文件名，包括后缀)
+         // 把editJsonPath目录下所有Json文件加载到配方下拉框
+         void refreshRecipeCombo();
+         // 根据文件名导入配方Json，显示到UI
+         bool loadRecipeByName(const QString& recipeName);
+		 private Q_SLOTS:
+			 void on_btnOutPutDirectory_Json_clicked();//选择配方路径
+			 void on_btnAddRecipe_clicked();//新增配方
+			 void on_btnSaveRecipe_clicked();//保存配方
+			 void on_btnDeleteRecipe_clicked();//删除配方
+			 void on_comboBoxCurrentJson_currentIndexChanged(int index);//切换配方时加载参数
 #pragma endregion
 
 

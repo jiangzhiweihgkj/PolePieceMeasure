@@ -1002,6 +1002,7 @@ void PolePieceMeasureWin::initIniSettingParam()//加载设置参数
     ParamUi->editCameraIP_B->setText(ini.value(QStringLiteral("SettingParam/editCameraIP_B")).toString());
     ParamUi->editOutPath->setText(ini.value(QStringLiteral("SettingParam/editOutPath")).toString());
     ParamUi->editOutPath_Result->setText(ini.value(QStringLiteral("SettingParam/editOutPath_Result")).toString());
+    ParamUi->editJsonPath->setText(ini.value(QStringLiteral("SettingParam/editJsonPath")).toString());
     ParamUi->editPLCIP->setText(ini.value(QStringLiteral("SettingParam/editPLCIP")).toString());
     ParamUi->editPLCPort->setText(ini.value(QStringLiteral("SettingParam/editPLCPort")).toString());
     ParamUi->editEdge->setText(ini.value(QStringLiteral("SettingParam/editEdge")).toString());
@@ -1073,6 +1074,17 @@ void PolePieceMeasureWin::initIniSettingParam()//加载设置参数
     {
         ui->checkBox_auto->setChecked(false);
 
+    }
+
+    //加载配方目录下的所有Json文件，并恢复上次选中的配方名称
+    refreshRecipeCombo();
+    const QString currentRecipe = ini.value(QStringLiteral("SettingParam/comboBoxCurrentJson")).toString().trimmed();
+    if (!currentRecipe.isEmpty()) {
+        const int recipeIndex = ParamUi->comboBoxCurrentJson->findText(currentRecipe);
+        if (recipeIndex >= 0) {
+            ParamUi->comboBoxCurrentJson->setCurrentIndex(recipeIndex);
+            loadRecipeByName(currentRecipe);
+        }
     }
 }
 void PolePieceMeasureWin::iniSettingParam()//加载设置参数
@@ -1168,6 +1180,9 @@ void PolePieceMeasureWin::destroySettingParam()//保存设置参数
 	//表格数据显示路径
     ini.setValue(QStringLiteral("SettingParam/editPath_A"), DataExcelUi->editPath_A->text());
     ini.setValue(QStringLiteral("SettingParam/editPath_B"), DataExcelUi->editPath_B->text());
+    //配方路径及当前配方名称
+    ini.setValue(QStringLiteral("SettingParam/editJsonPath"), ParamUi->editJsonPath->text());
+    ini.setValue(QStringLiteral("SettingParam/comboBoxCurrentJson"), ParamUi->comboBoxCurrentJson->currentText());
 	//通信界面INI参数设置
     ini.setValue(QStringLiteral("SettingParam/editServerIP"), CommunicateUi->editServerIP->text());
     ini.setValue(QStringLiteral("SettingParam/editServerPort"), CommunicateUi->editServerPort->text());
@@ -1258,6 +1273,7 @@ void PolePieceMeasureWin::on_btnSetting_clicked()//设置
 	connect(ParamUi->btnDisConnectPLC, &QPushButton::clicked, this, &PolePieceMeasureWin::onbtnDisConnectPLCClicked, Qt::UniqueConnection); 
     connect(ParamUi->btnOutPutDirectory, &QPushButton::clicked, this, &PolePieceMeasureWin::onbtnOutPutDirectoryClicked, Qt::UniqueConnection);
     connect(ParamUi->btnOutPutDirectory_Result, &QPushButton::clicked,  this, &PolePieceMeasureWin::onbtnOutPutDirectory_ResultClicked, Qt::UniqueConnection); 
+    connect(ParamUi->btnOutPutDirectory_Json, &QPushButton::clicked, this, &PolePieceMeasureWin::on_btnOutPutDirectory_Json_clicked, Qt::UniqueConnection);
     // cpp
     connect(ParamUi->btnParamSave, &QPushButton::clicked,this, &PolePieceMeasureWin::onBtnParamSaveClicked, Qt::UniqueConnection);
     connect(ParamUi->btnParamRead, &QPushButton::clicked,this, &PolePieceMeasureWin::onBtnParamReadClicked, Qt::UniqueConnection);  
@@ -1269,6 +1285,12 @@ void PolePieceMeasureWin::on_btnSetting_clicked()//设置
    
     connect(ParamUi->btnSavePoint, &QPushButton::clicked,  this, &PolePieceMeasureWin::onbtnSavePointClicked, Qt::UniqueConnection); 
     connect(ParamUi->btnCheck_Spot, &QPushButton::clicked,  this, &PolePieceMeasureWin::on_btnCheck_Spot_clicked, Qt::UniqueConnection);//点检
+    connect(ParamUi->btnAddRecipe, &QPushButton::clicked, this, &PolePieceMeasureWin::on_btnAddRecipe_clicked, Qt::UniqueConnection);//新增配方
+    connect(ParamUi->btnSaveRecipe, &QPushButton::clicked, this, &PolePieceMeasureWin::on_btnSaveRecipe_clicked, Qt::UniqueConnection);//保存配方
+    connect(ParamUi->btnDeleteRecipe, &QPushButton::clicked, this, &PolePieceMeasureWin::on_btnDeleteRecipe_clicked, Qt::UniqueConnection);//删除配方
+    connect(ParamUi->comboBoxCurrentJson, QOverload<int>::of(&QComboBox::currentIndexChanged),
+        this, &PolePieceMeasureWin::on_comboBoxCurrentJson_currentIndexChanged, Qt::UniqueConnection);//切换配方加载参数
+    refreshRecipeCombo();//界面打开时加载配方目录下所有Json文件
     if (ParametersDialog->isMinimized() || ParametersDialog->isMaximized())
     {
         ParametersDialog->showNormal();

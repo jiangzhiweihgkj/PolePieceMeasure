@@ -2303,3 +2303,277 @@ void PolePieceMeasureWin::onSocketError(QAbstractSocket::SocketError error)//soc
     }
 }
 #pragma endregion
+
+// ============================= 配方Json管理 =============================
+
+// 把editJsonPath目录下所有Json文件加载到配方下拉框
+void PolePieceMeasureWin::refreshRecipeCombo()
+{
+    if (ParamUi == nullptr)
+        return;
+
+    const QString dirPath = ParamUi->editJsonPath->text().trimmed();
+    if (dirPath.isEmpty())
+        return;
+
+    QDir dir(dirPath);
+    if (!dir.exists())
+        return;
+
+    const QString currentRecipe = ParamUi->comboBoxCurrentJson->currentText();
+    const QStringList jsonFiles = dir.entryList(QStringList() << QStringLiteral("*.json"),
+        QDir::Files, QDir::Name);
+
+    const QSignalBlocker blocker(ParamUi->comboBoxCurrentJson);
+    ParamUi->comboBoxCurrentJson->clear();
+    recipeFileMap.clear();
+
+    for (const QString& fileName : jsonFiles) {
+        const QString recipeName = QFileInfo(fileName).completeBaseName();
+        ParamUi->comboBoxCurrentJson->addItem(recipeName);
+        recipeFileMap[recipeName] = dir.filePath(fileName);
+    }
+
+    if (!currentRecipe.isEmpty()) {
+        const int index = ParamUi->comboBoxCurrentJson->findText(currentRecipe);
+        if (index >= 0) {
+            ParamUi->comboBoxCurrentJson->setCurrentIndex(index);
+            return;
+        }
+    }
+    if (ParamUi->comboBoxCurrentJson->count() > 0)
+        ParamUi->comboBoxCurrentJson->setCurrentIndex(0);
+}
+
+// 新增配方：输入配方名称，若配方文件夹中不存在同名Json则加入下拉框
+void PolePieceMeasureWin::on_btnAddRecipe_clicked()
+{
+    if (ParamUi == nullptr || ParametersDialog == nullptr)
+        return;
+
+    const QString dirPath = ParamUi->editJsonPath->text().trimmed();
+    if (dirPath.isEmpty() || !QDir(dirPath).exists()) {
+        QMessageBox::warning(ParametersDialog, QStringLiteral("错误"), QStringLiteral("请先选择有效的配方文件夹"));
+        return;
+    }
+
+    QInputDialog dialog(ParametersDialog);
+    dialog.setWindowTitle(QStringLiteral("配方名称"));
+    dialog.setLabelText(QStringLiteral("请输入配方名称（不含后缀）:"));
+    dialog.setTextEchoMode(QLineEdit::Normal);
+    dialog.setTextValue(QString());
+
+    // 设置标签文字颜色为黑色
+    QLabel* label = dialog.findChild<QLabel*>();
+    if (label) {
+        label->setStyleSheet(QStringLiteral("color: black;"));
+    }
+
+    if (dialog.exec() != QDialog::Accepted)
+        return;
+
+    QString newRecipeName = dialog.textValue().trimmed();
+    if (newRecipeName.endsWith(QStringLiteral(".json"), Qt::CaseInsensitive))
+        newRecipeName.chop(5);
+
+    if (newRecipeName.isEmpty()) {
+        QMessageBox::warning(ParametersDialog, QStringLiteral("错误"), QStringLiteral("配方名称不能为空"));
+        return;
+    }
+    if (newRecipeName.contains(QLatin1Char('/')) || newRecipeName.contains(QLatin1Char('\\'))) {
+        QMessageBox::warning(ParametersDialog, QStringLiteral("错误"), QStringLiteral("配方名称不能包含路径分隔符"));
+        return;
+    }
+
+    const QString jsonFilePath = QDir(dirPath).filePath(newRecipeName + QStringLiteral(".json"));
+    if (QFile::exists(jsonFilePath)) {
+        const int existingIndex = ParamUi->comboBoxCurrentJson->findText(newRecipeName);
+        if (existingIndex >= 0)
+            ParamUi->comboBoxCurrentJson->setCurrentIndex(existingIndex);
+        else
+            QMessageBox::information(ParametersDialog, QStringLiteral("提示"), QStringLiteral("配方“%1”已存在").arg(newRecipeName));
+        return;
+    }
+
+    if (ParamUi->comboBoxCurrentJson->findText(newRecipeName) < 0)
+        ParamUi->comboBoxCurrentJson->addItem(newRecipeName);
+    ParamUi->comboBoxCurrentJson->setCurrentText(newRecipeName);
+}
+
+// 保存配方：把当前配方界面所有QLineEdit的值保存到所选配方名称的Json文件
+void PolePieceMeasureWin::on_btnSaveRecipe_clicked()
+{
+    if (ParamUi == nullptr || ParametersDialog == nullptr)
+        return;
+
+    const QString dirPath = ParamUi->editJsonPath->text().trimmed();
+    if (dirPath.isEmpty() || !QDir(dirPath).exists()) {
+        QMessageBox::warning(ParametersDialog, QStringLiteral("错误"), QStringLiteral("请先选择有效的配方文件夹"));
+        return;
+    }
+
+    QString recipeName = ParamUi->comboBoxCurrentJson->currentText().trimmed();
+    if (recipeName.endsWith(QStringLiteral(".json"), Qt::CaseInsensitive))
+        recipeName.chop(5);
+    if (recipeName.isEmpty()) {
+        QMessageBox::warning(ParametersDialog, QStringLiteral("错误"), QStringLiteral("请先选择或新增配方"));
+        return;
+    }
+
+    QJsonObject jsonObject;
+    const QList<QLineEdit*> lineEdits = ParametersDialog->findChildren<QLineEdit*>();
+    for (QLineEdit* edit : lineEdits) {
+        if (edit == nullptr || edit->objectName().isEmpty())
+            continue;
+        jsonObject.insert(edit->objectName(), edit->text());
+    }
+
+    const QString jsonFilePath = QDir(dirPath).filePath(recipeName + QStringLiteral(".json"));
+    QFile file(jsonFilePath);
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+        QMessageBox::warning(ParametersDialog, QStringLiteral("错误"),
+            QStringLiteral("无法写入配方文件：%1\n%2").arg(jsonFilePath, file.errorString()));
+        return;
+    }
+
+    const QByteArray jsonData = QJsonDocument(jsonObject).toJson(QJsonDocument::Indented);
+    const qint64 written = file.write(jsonData);
+    file.close();
+    if (written != jsonData.size()) {
+        QMessageBox::warning(ParametersDialog, QStringLiteral("错误"), QStringLiteral("配方文件写入失败：%1").arg(jsonFilePath));
+        return;
+    }
+
+    recipeFileMap[recipeName] = jsonFilePath;
+    currentLoadedRecipeFile = recipeName + QStringLiteral(".json");
+    QMessageBox::information(ParametersDialog, QStringLiteral("提示"), QStringLiteral("配方“%1”保存成功").arg(recipeName));
+}
+
+// 删除配方：删除所选配方名称对应的Json文件
+void PolePieceMeasureWin::on_btnDeleteRecipe_clicked()
+{
+    if (ParamUi == nullptr || ParametersDialog == nullptr)
+        return;
+
+    const QString dirPath = ParamUi->editJsonPath->text().trimmed();
+    if (dirPath.isEmpty() || !QDir(dirPath).exists()) {
+        QMessageBox::warning(ParametersDialog, QStringLiteral("错误"), QStringLiteral("请先选择有效的配方文件夹"));
+        return;
+    }
+
+    QString recipeName = ParamUi->comboBoxCurrentJson->currentText().trimmed();
+    if (recipeName.endsWith(QStringLiteral(".json"), Qt::CaseInsensitive))
+        recipeName.chop(5);
+    if (recipeName.isEmpty()) {
+        QMessageBox::warning(ParametersDialog, QStringLiteral("错误"), QStringLiteral("请先选择要删除的配方"));
+        return;
+    }
+
+    const QString jsonFilePath = QDir(dirPath).filePath(recipeName + QStringLiteral(".json"));
+    if (!QFile::exists(jsonFilePath)) {
+        QMessageBox::warning(ParametersDialog, QStringLiteral("错误"), QStringLiteral("配方文件不存在：%1").arg(jsonFilePath));
+        return;
+    }
+
+    const QMessageBox::StandardButton ret = QMessageBox::question(ParametersDialog,
+        QStringLiteral("删除配方"), QStringLiteral("确定要删除配方“%1”吗？").arg(recipeName),
+        QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+    if (ret != QMessageBox::Yes)
+        return;
+
+    if (!QFile::remove(jsonFilePath)) {
+        QMessageBox::warning(ParametersDialog, QStringLiteral("错误"), QStringLiteral("配方文件删除失败：%1").arg(jsonFilePath));
+        return;
+    }
+
+    recipeFileMap.remove(recipeName);
+    if (currentLoadedRecipeFile == recipeName + QStringLiteral(".json"))
+        currentLoadedRecipeFile.clear();
+
+    const int index = ParamUi->comboBoxCurrentJson->findText(recipeName);
+    if (index >= 0)
+        ParamUi->comboBoxCurrentJson->removeItem(index);
+
+    QMessageBox::information(ParametersDialog, QStringLiteral("提示"), QStringLiteral("配方“%1”已删除").arg(recipeName));
+}
+
+// 切换配方：把所选配方的Json参数加载到配方界面
+void PolePieceMeasureWin::on_comboBoxCurrentJson_currentIndexChanged(int index)
+{
+    if (ParamUi == nullptr || index < 0)
+        return;
+
+    const QString recipeName = ParamUi->comboBoxCurrentJson->itemText(index).trimmed();
+    if (recipeName.isEmpty())
+        return;
+
+    loadRecipeByName(recipeName);
+}
+
+// 根据文件名导入配方Json，显示到UI
+bool PolePieceMeasureWin::loadRecipeByName(const QString& recipeName)
+{
+    if (ParamUi == nullptr || ParametersDialog == nullptr)
+        return false;
+
+    QString name = recipeName.trimmed();
+    if (name.endsWith(QStringLiteral(".json"), Qt::CaseInsensitive))
+        name.chop(5);
+    if (name.isEmpty())
+        return false;
+
+    const QString dirPath = ParamUi->editJsonPath->text().trimmed();
+    if (dirPath.isEmpty()) {
+        QMessageBox::warning(ParametersDialog, QStringLiteral("错误"), QStringLiteral("请先选择有效的配方文件夹"));
+        return false;
+    }
+
+    const QString jsonFilePath = QDir(dirPath).filePath(name + QStringLiteral(".json"));
+    if (!QFile::exists(jsonFilePath))
+        return false;//新增但尚未保存的配方，无需加载
+
+    QFile file(jsonFilePath);
+    if (!file.open(QIODevice::ReadOnly)) {
+        QMessageBox::warning(ParametersDialog, QStringLiteral("错误"), QStringLiteral("无法打开配方文件：%1").arg(jsonFilePath));
+        return false;
+    }
+
+    QByteArray data = file.readAll();
+    file.close();
+
+    QJsonParseError err;
+    QJsonDocument doc = QJsonDocument::fromJson(data, &err);
+    if (err.error != QJsonParseError::NoError || !doc.isObject()) {
+        QMessageBox::warning(ParametersDialog, QStringLiteral("错误"), QStringLiteral("解析配方文件失败: %1").arg(err.errorString()));
+        return false;
+    }
+
+    const QJsonObject json = doc.object();
+    for (auto it = json.constBegin(); it != json.constEnd(); ++it) {
+        QLineEdit* edit = ParametersDialog->findChild<QLineEdit*>(it.key());
+        if (edit != nullptr)
+            edit->setText(it.value().toString());
+    }
+
+    recipeFileMap[name] = jsonFilePath;
+    currentLoadedRecipeFile = name + QStringLiteral(".json");
+    iniSettingParam();//同步参数到运行时的参数结构
+    return true;
+}
+
+void PolePieceMeasureWin::on_btnOutPutDirectory_Json_clicked()//
+{
+    QString  folderPath = QFileDialog::getExistingDirectory(this, tr("Select Folder"),
+        "", QFileDialog::ShowDirsOnly
+        | QFileDialog::DontUseNativeDialog);
+    if (!folderPath.isNull()) {
+        ParamUi->editJsonPath->setText(folderPath);
+        refreshRecipeCombo();
+        InfoCamera.PointOutPath_B = folderPath;
+
+    }
+    else {
+        //点的是取消
+        return;
+    }
+}
