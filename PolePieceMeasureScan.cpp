@@ -1581,8 +1581,8 @@ void PolePieceMeasureWin::on_btnConnectPLC_clicked()//PLC 连接
         plc = new Communication();
     }
     // 信号只连一次：Qt::UniqueConnection 保证重复点击也不会重复连接
-    connect(plc, &Communication::sendCommunicateMessage, this, &PolePieceMeasureWin::receiveCommunicateMessage, Qt::UniqueConnection);
-    connect(plc, &Communication::plcSignalsUpdated, this, &PolePieceMeasureWin::onPlcSignalsUpdated, Qt::UniqueConnection);
+   // connect(plc, &Communication::sendCommunicateMessage, this, &PolePieceMeasureWin::receiveCommunicateMessage, Qt::UniqueConnection);
+   // connect(plc, &Communication::plcSignalsUpdated, this, &PolePieceMeasureWin::onPlcSignalsUpdated, Qt::UniqueConnection);
 
     // 实时轮询：连接、读 PLC->CCD、写 CCD->PLC、断线重连都在 Communication::run() 里完成
     const bool willRestart = !plc->isRunning()
@@ -1791,10 +1791,51 @@ void PolePieceMeasureWin::onPlcSignalsUpdated()
 {
     if (!plc)
         return;
-
+   // RecordData(QStringLiteral("PLC连接成功（已收到PLC信号）"));
     const Communication::PlcSignals sig = plc->lastSignals();
     m_plcSignals = sig;
 
+
+ //   if (qAbs(sig.cam1Trigger - 10.0f) < 1e-6)
+ //   {
+ //       //开始采集信号
+ //       if (!m_startSignalHandled_A)
+ //       {      // 第一次收到
+ //           m_startSignalHandled_A = true;  // 标记已处理
+ //           m_endSignalHandled_A = false;
+	//		RecordData(QStringLiteral("相机1开始采集信号触发"));
+ //       }
+ //   }
+ //   else if (qAbs(sig.cam2Trigger - 10.0f) < 1e-6)
+ //   {
+ //       //结束采集信号
+ //       if (!m_startSignalHandled_B)
+ //       {      // 第一次收到
+ //           m_endSignalHandled_B = false;  // 标记已处理
+ //           m_startSignalHandled_B = true;
+	//		RecordData(QStringLiteral("相机2开始采集信号触发"));
+ //       }
+ //   }
+ //   else if(qAbs(sig.cam1Done - 10.0f) < 1e-6)
+ //   {
+ //       if(!m_endSignalHandled_A)
+ //       {
+ //           m_startSignalHandled_A = false;
+ //           m_endSignalHandled_A = true;
+	//		RecordData(QStringLiteral("相机1采集完成信号触发"));
+ //       }
+	//}else if( qAbs(sig.cam2Done - 10.0f) < 1e-6)
+ //   {
+ //       if(!m_endSignalHandled_B)
+ //       {
+ //           m_startSignalHandled_B = false;
+ //           m_endSignalHandled_B = true;
+	//		RecordData(QStringLiteral("相机2采集完成信号触发"));
+ //       }
+	//}
+
+
+   // return;
     // 连接指示灯/状态：第一次收到数据即视为已连接
    /* static bool firstData = true;
     if (firstData)
@@ -1822,7 +1863,7 @@ void PolePieceMeasureWin::onPlcSignalsUpdated()
         lastCam2Trigger = sig.cam2Trigger;
         RecordData(QStringLiteral("相机2触发信号=%1").arg(sig.cam2Trigger));
     }
-
+    //return;
     // 产品型号变化
     static QString lastModel;
     if (sig.productModel != lastModel)
@@ -1844,7 +1885,7 @@ void PolePieceMeasureWin::onPlcSignalsUpdated()
         _callOneTimes->class_A_B.Result_A.Number_CameraCaptures++;//相机采集次数
         _callOneTimes->class_A_B.State_A = CallOneTimes::SYS_GRAB_SEND;//相机A发送系统状态
         send2DVisionCommand(QStringLiteral("3D1,POSITION,%1\r\n").arg(_callOneTimes->class_A_B.Result_A.Number_CameraCaptures));
-		 
+        RecordData(QStringLiteral("相机1开始采集信号触发"));
 		//on_btnStartCollectPoint_clicked();
     }
 	QThread::msleep(10); // 延时 10ms，避免两相机同时触发导致冲突
@@ -1854,6 +1895,8 @@ void PolePieceMeasureWin::onPlcSignalsUpdated()
         _callOneTimes->class_A_B.Result_B.Number_CameraCaptures++;//相机采集次数
 		_callOneTimes->class_A_B.State_B = CallOneTimes::SYS_GRAB_SEND;//相机B发送系统状态
         send2DVisionCommand(QStringLiteral("3D2,POSITION,%1\r\n").arg(_callOneTimes->class_A_B.Result_B.Number_CameraCaptures)); 
+        RecordData(QStringLiteral("相机2开始采集信号触发"));
+
         //记录一下缓存距离
 		//on_btnStartCollectPoint_B_clicked();
     }

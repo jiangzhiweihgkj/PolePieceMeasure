@@ -2225,7 +2225,8 @@ void PolePieceMeasureWin::onSocketReadyRead()//接收socket服务器消息
         QStringLiteral("3D1,ACKNOWLEDGE,%1,OK\r\n").arg(_callOneTimes->class_A_B.Result_A.Number_CameraCaptures))
     {
        // on_btnStartCollectPoint_clicked();
-        cmd.cam1Start = 10.0; 
+        cmd.cam1Start = 10.0f; 
+        plc->setCamera1Command(10.0f, 0);//SYS_EMPTY
         _callOneTimes->class_A_B.State_A = CallOneTimes::SYS_EMPTY;//SYS_EMPTY
         RecordData(QStringLiteral("接收开始采集反馈A成功"));
     }
@@ -2234,8 +2235,9 @@ void PolePieceMeasureWin::onSocketReadyRead()//接收socket服务器消息
     {
        // on_btnStartCollectPoint_clicked();
         cmd.cam1Start = 0.0; 
+        plc->setCamera1Command(11.0f, 0);//SYS_EMPTY
         _callOneTimes->class_A_B.State_A = CallOneTimes::SYS_EMPTY;//SYS_EMPTY
-        RecordData(QStringLiteral("接收开始采集反馈A成功"));
+        RecordData(QStringLiteral("接收开始采集反馈A失败"));
     }
     QThread::msleep(10);
     if (_callOneTimes->class_A_B.State_B == CallOneTimes::SYS_GRAB_SEND && QString::fromLocal8Bit(recvData)== 
@@ -2243,6 +2245,7 @@ void PolePieceMeasureWin::onSocketReadyRead()//接收socket服务器消息
     {
        // on_btnStartCollectPoint_B_clicked();
         cmd.cam2Start = 10.0; 
+        plc->setCamera2Command(10.0f, 0);//SYS_EMPTY
         _callOneTimes->class_A_B.State_B = CallOneTimes::SYS_EMPTY;//SYS_EMPTY
         RecordData(QStringLiteral("接收开始采集反馈B成功"));
 
@@ -2252,8 +2255,9 @@ void PolePieceMeasureWin::onSocketReadyRead()//接收socket服务器消息
     {
        // on_btnStartCollectPoint_B_clicked();
         cmd.cam2Start = 0.0; 
+        plc->setCamera1Command(11.0f, 0);//SYS_EMPTY
         _callOneTimes->class_A_B.State_B = CallOneTimes::SYS_EMPTY;//SYS_EMPTY
-        RecordData(QStringLiteral("接收开始采集反馈B成功")); 
+        RecordData(QStringLiteral("接收开始采集反馈B失败")); 
     }
     RecordData(QStringLiteral("接收Socket服务器消息：%1").arg(QString::fromLocal8Bit(recvData)));
 }

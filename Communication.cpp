@@ -175,14 +175,14 @@ void Communication::run()
 		QVector<float> trigDone;
 		if (!readReals(AreaDM, kAddrTriggerDone, 4, trigDone, m_timeoutMs))
 			err = QStringLiteral("读 D2300~D2307（触发/完成）失败：%1").arg(m_lastError);
-		else
+		/*else
 		{
 			QString v1 = QStringLiteral("批量读取寄存器地址成功：%1，值：%2").arg(kAddrTriggerDone).arg(trigDone[0]) ;
 			QString v2 = QStringLiteral("批量读取寄存器地址成功：%1，值：%2").arg(kAddrTriggerDone+2).arg(trigDone[1]) ;;
 			QString v3 = QStringLiteral("批量读取寄存器地址成功：%1，值：%2").arg(kAddrTriggerDone+4).arg(trigDone[2]) ;;
 			QString v4 = QStringLiteral("批量读取寄存器地址成功：%1，值：%2").arg(kAddrTriggerDone+6).arg(trigDone[3]) ;;
 			emit sendCommunicateMessage(v1+"\r\n"+ v2 + "\r\n"+ v3 + "\r\n"+ v4 + "\r\n");
-		}
+		}*/
 		// 2.2 缓存位实时编码值：D2330~D2333
 		QVector<float> encoders;
 		if (err.isEmpty() && !readReals(AreaDM, kAddrCacheEncoder, 2, encoders, m_timeoutMs))
@@ -252,10 +252,18 @@ void Communication::run()
 		// 3.2 "谁写谁清"：PLC 握手完成后把本机写的信号清掉
 		if (m_autoClearCommands)
 		{
-			if (qAbs(sig.cam1Done- kCamOk)<0.01f)     cmd.cam1Start = 0.0f;   // 相机1完成 -> 清启动信号
-			if (qAbs(sig.cam2Done- kCamOk)<0.01f)     cmd.cam2Start = 0.0f;   // 相机2完成 -> 清启动信号
-			if (sig.cam1Trigger == 0.0f)    cmd.cam1Result = 0.0f;  // 触发归零 -> 清上次结果
-			if (sig.cam2Trigger == 0.0f)    cmd.cam2Result = 0.0f;
+			//if (qAbs(sig.cam1Done- kCamOk)<0.01f)   
+			//	cmd.cam1Start = 0.0f;   // 相机1完成 -> 清启动信号
+			//if (qAbs(sig.cam2Done- kCamOk)<0.01f)    
+			//	cmd.cam2Start = 0.0f;   // 相机2完成 -> 清启动信号
+			if ((sig.cam1Done== kCamOk))   
+				cmd.cam1Start = 0.0f;   // 相机1完成 -> 清启动信号
+			if ((sig.cam2Done== kCamOk))    
+				cmd.cam2Start = 0.0f;   // 相机2完成 -> 清启动信号
+			if (sig.cam1Trigger == 0.0f)   
+				cmd.cam1Result = 0.0f;  // 触发归零 -> 清上次结果
+			if (sig.cam2Trigger == 0.0f)   
+				cmd.cam2Result = 0.0f;
 		}
 
 		// 3.3 组帧：5 个 REAL，低字在前
@@ -288,11 +296,11 @@ void Communication::run()
 				QMutexLocker lock(&m_dataMutex);
 				m_commands = cmd;   // 存回（含心跳和自动清零的结果），界面可查
 		 
-			QString v1 = QStringLiteral("批量写入寄存器地址成功：%1，值：%2").arg(kAddrTriggerDone).arg(trigDone[0]);
+			/*QString v1 = QStringLiteral("批量写入寄存器地址成功：%1，值：%2").arg(kAddrTriggerDone).arg(trigDone[0]);
 			QString v2 = QStringLiteral("批量写入寄存器地址成功：%1，值：%2").arg(kAddrTriggerDone + 2).arg(trigDone[1]);;
 			QString v3 = QStringLiteral("批量写入寄存器地址成功：%1，值：%2").arg(kAddrTriggerDone + 4).arg(trigDone[2]);;
 			QString v4 = QStringLiteral("批量写入寄存器地址成功：%1，值：%2").arg(kAddrTriggerDone + 6).arg(trigDone[3]);;
-			emit sendCommunicateMessage(v1 + "\r\n" + v2 + "\r\n" + v3 + "\r\n" + v4 + "\r\n");
+			emit sendCommunicateMessage(v1 + "\r\n" + v2 + "\r\n" + v3 + "\r\n" + v4 + "\r\n");*/
 		 
 			}
 		}

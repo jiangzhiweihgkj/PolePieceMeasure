@@ -930,11 +930,7 @@ void PolePieceMeasureWin::show_B_Width_Line_Chart(QVector<QPointF> data1, QVecto
     m_chartView_B_Width = new ZoomChartView(chart);
     // 3. 塞进容器
     ly->addWidget(m_chartView_B_Width); // 注意，这里是 addWidget，不是 addLayout
-
-   /* lowerLimitSeries->deleteLater();
-    upperLimitSeries->deleteLater();
-    m_headerText->deleteLater();
-    chart->deleteLater();*/
+ 
 
 }
 void PolePieceMeasureWin::setHeaderText(QGraphicsTextItem* m_headerText, const QStringList& lines)//左上角显示平均值，标准差和Cpk
@@ -1033,6 +1029,7 @@ void PolePieceMeasureWin::initIniSettingParam()//加载设置参数
     ParamUi->editBottomIndex->setText(ini.value(QStringLiteral("SettingParam/editBottomIndex")).toString());//右肩点斜率控制
     ParamUi->editLeftShoulderIndex->setText(ini.value(QStringLiteral("SettingParam/editLeftShoulderIndex")).toString());//右肩点斜率控制
     ParamUi->editRightShoulderIndex->setText(ini.value(QStringLiteral("SettingParam/editRightShoulderIndex")).toString());//右肩点斜率控制
+    ParamUi->editSlope->setText(ini.value(QStringLiteral("SettingParam/editSlope")).toString());//右肩点斜率控制
 
     DataExcelUi->editPath_A->setText(ini.value(QStringLiteral("SettingParam/editPath_A")).toString());
     DataExcelUi->editPath_B->setText(ini.value(QStringLiteral("SettingParam/editPath_B")).toString());
@@ -1166,6 +1163,7 @@ void PolePieceMeasureWin::destroySettingParam()//保存设置参数
     ini.setValue(QStringLiteral("SettingParam/editBottomIndex"), ParamUi->editBottomIndex->text());//最低点索引
     ini.setValue(QStringLiteral("SettingParam/editLeftShoulderIndex"), ParamUi->editLeftShoulderIndex->text());//左肩点索引：
     ini.setValue(QStringLiteral("SettingParam/editRightShoulderIndex"), ParamUi->editRightShoulderIndex->text());//右肩点索引：
+    ini.setValue(QStringLiteral("SettingParam/editSlope"), ParamUi->editSlope->text());//遍历肩点数
 
 	//表格数据显示路径
     ini.setValue(QStringLiteral("SettingParam/editPath_A"), DataExcelUi->editPath_A->text());

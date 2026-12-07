@@ -78,6 +78,10 @@ class PolePieceMeasureWin : public QMainWindow
 public:
     PolePieceMeasureWin(QWidget *parent = nullptr);
     ~PolePieceMeasureWin();
+    bool m_startSignalHandled_A = false;  // 标志位，初始未处理
+    bool m_endSignalHandled_A = false;  // 结束信号已处理
+    bool m_startSignalHandled_B = false;  // 标志位，初始未处理
+    bool m_endSignalHandled_B = false;  // 结束信号已处理
     int teset = 0;
 	quint16 check_times = 0;
     bool m_commDialogInited = false;//首次点击

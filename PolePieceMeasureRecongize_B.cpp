@@ -233,169 +233,295 @@ PolePieceMeasureWin::ThreePoint  PolePieceMeasureWin::singleRecongize_B(std::vec
 			//depth_B = 1000 * depth_B + InfoSuanFa.edit_Depth_B_Coefficient.toFloat();
 			//Calucate_Width_Depth_B.m_width.push_back(width_B);
 			//Calucate_Width_Depth_B.m_depth.push_back(depth_B);//
-			_callOneTimes->success_B = true;
+			_callOneTimes_B->success_B = true;
 			break; //找到了就跳出循环
 		}
 		else
 		{
-			_callOneTimes->success_B = false; 
+			_callOneTimes_B->success_B = false; 
 		}
 	} 
 	return vectorThreePoints_B;
 }
 bool PolePieceMeasureWin::multifyRecognize_B(std::vector< pcl::PointCloud<pcl::PointXYZ>::Ptr>  multifyCloud, int pinghuaxishu)//多帧处理
 {
-	if (multifyCloud.empty())
+	if (multifyCloud.empty() || !_callOneTimes_B)
 	{
 		RecordData(QStringLiteral("B多帧点云为空"));
 		return false;
 	}
-	int sizenum = multifyCloud.size();
+
+	const int totalFrames = static_cast<int>(multifyCloud.size());
+	int sizenum = totalFrames;
+	if (sizenum <= 0)
+	{
+		return false;
+	}
+
+	double editCloudShowDis = 0.001 * InfoSuanFa.editCloudShowDis.toFloat();
+	if (!std::isfinite(editCloudShowDis) || editCloudShowDis <= 1e-9)
+	{
+		editCloudShowDis = 0.003;
+	}
+
+	const int slopeWindow = 10;
+	const int minFramePoints = slopeWindow * 2 + 3;
+
+	auto isFinitePoint = [](const pcl::PointXYZ& p) -> bool
+	{
+		return std::isfinite(p.x) && std::isfinite(p.y) && std::isfinite(p.z);
+	};
+	auto pointDistance = [](const pcl::PointXYZ& p1, const pcl::PointXYZ& p2) -> float
+	{
+		return std::sqrt((p1.x - p2.x) * (p1.x - p2.x) +
+			(p1.y - p2.y) * (p1.y - p2.y) +
+			(p1.z - p2.z) * (p1.z - p2.z));
+	};
+	auto pointToLineDistance3D = [](const pcl::PointXYZ& a, const pcl::PointXYZ& b, const pcl::PointXYZ& p) -> float
+	{
+		float abx = b.x - a.x;
+		float aby = b.y - a.y;
+		float abz = b.z - a.z;
+		float apx = p.x - a.x;
+		float apy = p.y - a.y;
+		float apz = p.z - a.z;
+		float dot = abx * apx + aby * apy + abz * apz;
+		float len2 = abx * abx + aby * aby + abz * abz;
+		if (len2 < std::numeric_limits<float>::epsilon())
+			return std::sqrt(apx * apx + apy * apy + apz * apz);
+		float t = dot / len2;
+		t = std::fmax(0.0f, std::fmin(1.0f, t));
+		float qx = a.x + t * abx;
+		float qy = a.y + t * aby;
+		float qz = a.z + t * abz;
+		float dx = p.x - qx;
+		float dy = p.y - qy;
+		float dz = p.z - qz;
+		return std::sqrt(dx * dx + dy * dy + dz * dz);
+	};
+	auto xToIndex = [editCloudShowDis](float x, int& idx) -> bool
+	{
+		double value = static_cast<double>(x) / editCloudShowDis;
+		if (!std::isfinite(value) ||
+			value < 0.0 ||
+			value > static_cast<double>(std::numeric_limits<int>::max() - 20))
+		{
+			return false;
+		}
+		idx = static_cast<int>(value);
+		return true;
+	};
+
+	if (!ID_SELECT_B.empty())
+	{
+		ID_SELECT_B.clear();
+	}
+
 	std::vector<PolePieceMeasureWin::ThreePoint> vectorThreePoints_B;
 	vectorThreePoints_B.clear();
 	for (int i = 0; i < sizenum; ++i)
 	{
-		std::vector< pcl::PointCloud<pcl::PointXYZ>::Ptr> san_jie;
-		san_jie.clear();
-		san_jie = NineJie(multifyCloud[i]);//一帧分9块
-		//PolePieceMeasureWin::ThreePoint single_threePoint = singleRecongize_B(san_jie, pinghuaxishu);//单帧识别
-		PolePieceMeasureWin::ThreePoint single_threePoint = singleRecongize_B(std::vector<pcl::PointCloud<pcl::PointXYZ>::Ptr>{multifyCloud[i]}, pinghuaxishu);//单帧识别
-
-		if (_callOneTimes->success_B)
+		if (!multifyCloud[i] || multifyCloud[i]->points.empty())
 		{
-			ID_SELECT_B.push_back(i);
+			continue;
+		}
 
-			//二次定位  
-			auto pointDistance = [](const pcl::PointXYZ& p1,
-				const pcl::PointXYZ& p2) -> float
-				{
-					return std::sqrt((p1.x - p2.x) * (p1.x - p2.x) +
-						(p1.y - p2.y) * (p1.y - p2.y) +
-						(p1.z - p2.z) * (p1.z - p2.z));
-				};
-			//点p到a,b连线的距离
-			auto pointToLineDistance3D =
-				[](const pcl::PointXYZ& a,
-					const pcl::PointXYZ& b,
-					const pcl::PointXYZ& p) -> float
-				{
-					// 向量 ab
-					float abx = b.x - a.x;
-					float aby = b.y - a.y;
-					float abz = b.z - a.z;
-
-					// 向量 ap
-					float apx = p.x - a.x;
-					float apy = p.y - a.y;
-					float apz = p.z - a.z;
-
-					// 点积 ab·ap
-					float dot = abx * apx + aby * apy + abz * apz;
-
-					// ab 长度平方
-					float len2 = abx * abx + aby * aby + abz * abz;
-					if (len2 < std::numeric_limits<float>::epsilon())
-						return std::sqrt(apx * apx + apy * apy + apz * apz); // a==b，退化为到点距离
-
-					// 投影比例 t
-					float t = dot / len2;
-					t = std::fmax(0.0f, std::fmin(1.0f, t));               // 钳位到线段内
-
-					// 垂足 q = a + t*ab
-					float qx = a.x + t * abx;
-					float qy = a.y + t * aby;
-					float qz = a.z + t * abz;
-
-					// 返回 p 到 q 的距离
-					float dx = p.x - qx;
-					float dy = p.y - qy;
-					float dz = p.z - qz;
-					return std::sqrt(dx * dx + dy * dy + dz * dz);
-				};
-
-
-
-			int left_x_index = single_threePoint.leftShoulder.x / (0.001*InfoSuanFa.editCloudShowDis.toFloat());
-			int right_x_index = single_threePoint.rightShoulder.x / (0.001*InfoSuanFa.editCloudShowDis.toFloat());
-			pcl::PointCloud<pcl::PointXYZ>::Ptr ErCi_Calculate(new pcl::PointCloud<pcl::PointXYZ>);
-			ErCi_Calculate = separate_clouds_B[i];
-			std::vector<double> left_xielv;
-			std::vector<double> right_xielv;
-			for (int j = left_x_index; j > left_x_index - 10; --j)
+		pcl::PointCloud<pcl::PointXYZ>::Ptr validCloud(new pcl::PointCloud<pcl::PointXYZ>);
+		validCloud->points.reserve(multifyCloud[i]->points.size());
+		float minX = std::numeric_limits<float>::max();
+		float maxX = -std::numeric_limits<float>::max();
+		for (const auto& pt : multifyCloud[i]->points)
+		{
+			if (!isFinitePoint(pt))
 			{
-				double left_kerial = (ErCi_Calculate->points[j].z - ErCi_Calculate->points[j - 1].z) / (ErCi_Calculate->points[j].x - ErCi_Calculate->points[j - 1].x);
-				left_xielv.push_back(left_kerial);
+				continue;
 			}
-			for (int j = right_x_index; j < right_x_index + 10; ++j)
-			{
-				double right_kerial = (ErCi_Calculate->points[j].z - ErCi_Calculate->points[j + 1].z) / (ErCi_Calculate->points[j].x - ErCi_Calculate->points[j + 1].x);
-				right_xielv.push_back(right_kerial);
-			}
-			double min_left_kerial = *std::min_element(left_xielv.begin(), left_xielv.end());
-			int min_left_index = std::distance(left_xielv.begin(), std::min_element(left_xielv.begin(), left_xielv.end()));
-			double	min_right_kerial = *std::min_element(right_xielv.begin(), right_xielv.end());
-			int min_right_index = 0;
-			double left_xielv_control = ParamUi->editRadius->text().toDouble();
-			left_xielv_control = left_xielv_control * M_PI / 180.0;   // 度→弧度
-			left_xielv_control = std::tan(left_xielv_control);        // 0.5773502691896256
+			validCloud->points.push_back(pt);
+			if (pt.x < minX) minX = pt.x;
+			if (pt.x > maxX) maxX = pt.x;
+		}
+		validCloud->width = static_cast<uint32_t>(validCloud->points.size());
+		validCloud->height = 1;
+		validCloud->is_dense = true;
 
-			double right_xielv_control = ParamUi->editTorlance->text().toDouble();
-			right_xielv_control = right_xielv_control * M_PI / 180.0;   // 度→弧度
-			right_xielv_control = std::tan(right_xielv_control);        // 0.5773502691896256
-			//找到left_xielv最小值的下标>=0.008
-			for (int j = 0; j < left_xielv.size(); ++j)
+		if (validCloud->points.size() < static_cast<size_t>(minFramePoints))
+		{
+			continue;
+		}
+		if (!std::isfinite(maxX - minX) || (maxX - minX) < static_cast<float>(editCloudShowDis))
+		{
+			continue;
+		}
+
+		PolePieceMeasureWin::ThreePoint single_threePoint;
+		try
+		{
+			single_threePoint = singleRecongize_B(std::vector<pcl::PointCloud<pcl::PointXYZ>::Ptr>{validCloud}, pinghuaxishu);
+		}
+		catch (...)
+		{
+			continue;
+		}
+
+		if (!_callOneTimes_B->success_B)
+		{
+			continue;
+		}
+		if (!isFinitePoint(single_threePoint.leftShoulder) ||
+			!isFinitePoint(single_threePoint.rightShoulder) ||
+			!isFinitePoint(single_threePoint.downShoulder))
+		{
+			continue;
+		}
+
+		pcl::PointCloud<pcl::PointXYZ>::Ptr erciCloud;
+		if (i >= 0 && i < static_cast<int>(separate_clouds_B.size()))
+		{
+			erciCloud = separate_clouds_B[i];
+		}
+
+		if (erciCloud && erciCloud->points.size() >= static_cast<size_t>(slopeWindow + 2))
+		{
+			const int n = static_cast<int>(erciCloud->points.size());
+			int left_x_index = -1;
+			int right_x_index = -1;
+			if (xToIndex(single_threePoint.leftShoulder.x, left_x_index) &&
+				xToIndex(single_threePoint.rightShoulder.x, right_x_index) &&
+				left_x_index >= slopeWindow &&
+				left_x_index < n &&
+				right_x_index >= 0 &&
+				right_x_index + slopeWindow < n)
 			{
-				if (left_xielv[j] >= left_xielv_control)
+				std::vector<double> left_xielv;
+				std::vector<double> right_xielv;
+				std::vector<int> left_point_index;
+				std::vector<int> right_point_index;
+				left_xielv.reserve(slopeWindow);
+				right_xielv.reserve(slopeWindow);
+				left_point_index.reserve(slopeWindow);
+				right_point_index.reserve(slopeWindow);
+
+				for (int j = left_x_index; j > left_x_index - slopeWindow; --j)
 				{
-					min_left_kerial = left_xielv[j];
-					min_left_index = left_x_index - j;
-					break;
+					double dx = static_cast<double>(erciCloud->points[j].x) - erciCloud->points[j - 1].x;
+					if (!std::isfinite(dx) || std::fabs(dx) < 1e-12)
+					{
+						continue;
+					}
+					double left_kerial = (static_cast<double>(erciCloud->points[j].z) - erciCloud->points[j - 1].z) / dx;
+					if (!std::isfinite(left_kerial))
+					{
+						continue;
+					}
+					left_xielv.push_back(left_kerial);
+					left_point_index.push_back(j);
 				}
-				else
+				for (int j = right_x_index; j < right_x_index + slopeWindow; ++j)
 				{
-					auto it = std::max_element(left_xielv.begin(), left_xielv.end());
-					int idx_min = std::distance(left_xielv.begin(), it);
-					min_left_index = left_x_index - idx_min;
+					double dx = static_cast<double>(erciCloud->points[j].x) - erciCloud->points[j + 1].x;
+					if (!std::isfinite(dx) || std::fabs(dx) < 1e-12)
+					{
+						continue;
+					}
+					double right_kerial = (static_cast<double>(erciCloud->points[j].z) - erciCloud->points[j + 1].z) / dx;
+					if (!std::isfinite(right_kerial))
+					{
+						continue;
+					}
+					right_xielv.push_back(right_kerial);
+					right_point_index.push_back(j);
+				}
+
+				if (!left_xielv.empty() && !right_xielv.empty())
+				{
+					double left_xielv_control = ParamUi->editRadius->text().toDouble();
+					left_xielv_control = left_xielv_control * M_PI / 180.0;
+					left_xielv_control = std::tan(left_xielv_control);
+
+					double right_xielv_control = ParamUi->editTorlance->text().toDouble();
+					right_xielv_control = right_xielv_control * M_PI / 180.0;
+					right_xielv_control = std::tan(right_xielv_control);
+
+					int min_left_index = left_point_index[0];
+					auto left_min_it = std::min_element(left_xielv.begin(), left_xielv.end());
+					min_left_index = left_point_index[std::distance(left_xielv.begin(), left_min_it)];
+					bool left_found = false;
+					for (size_t j = 0; j < left_xielv.size(); ++j)
+					{
+						if (left_xielv[j] >= left_xielv_control)
+						{
+							min_left_index = left_point_index[j];
+							left_found = true;
+							break;
+						}
+					}
+					if (!left_found)
+					{
+						auto it = std::max_element(left_xielv.begin(), left_xielv.end());
+						min_left_index = left_point_index[std::distance(left_xielv.begin(), it)];
+					}
+
+					int min_right_index = right_point_index[0];
+					bool right_found = false;
+					for (size_t j = 0; j < right_xielv.size(); ++j)
+					{
+						if (right_xielv[j] <= right_xielv_control)
+						{
+							min_right_index = right_point_index[j];
+							right_found = true;
+							break;
+						}
+					}
+					if (!right_found)
+					{
+						auto it = std::min_element(right_xielv.begin(), right_xielv.end());
+						min_right_index = right_point_index[std::distance(right_xielv.begin(), it)];
+					}
+
+					if (min_left_index >= 0 && min_left_index < n &&
+						min_right_index >= 0 && min_right_index < n)
+					{
+						pcl::PointXYZ refinedLeft = erciCloud->points[min_left_index];
+						pcl::PointXYZ refinedRight = erciCloud->points[min_right_index];
+						if (isFinitePoint(refinedLeft) && isFinitePoint(refinedRight))
+						{
+							single_threePoint.leftShoulder = refinedLeft;
+							single_threePoint.rightShoulder = refinedRight;
+						}
+					}
 				}
 			}
-			for (int i = 0; i < right_xielv.size(); i++)
-			{
-				if (right_xielv[i] <= right_xielv_control)
-				{
-					min_right_kerial = right_xielv[i];
-					min_right_index = right_x_index + i;
-					break;
-				}
-				else
-				{
-					auto it = std::min_element(right_xielv.begin(), right_xielv.end());
-					int idx_max = std::distance(right_xielv.begin(), it);
-					min_right_index = right_x_index + idx_max;
-				}
-			}
-			single_threePoint.leftShoulder = separate_clouds_B[i]->points[min_left_index];
-			single_threePoint.rightShoulder = separate_clouds_B[i]->points[min_right_index];
-			single_threePoint.downShoulder = single_threePoint.downShoulder; 
-			vectorThreePoints_B.push_back(single_threePoint);
-			double width = pointDistance(single_threePoint.leftShoulder, single_threePoint.rightShoulder);
-			double depth = pointToLineDistance3D(single_threePoint.leftShoulder, single_threePoint.rightShoulder, single_threePoint.downShoulder);
-			width = 1000 * width + InfoSuanFa.edit_Width_B_Coefficient.toFloat();
-			depth = 1000 * depth + InfoSuanFa.edit_Depth_B_Coefficient.toFloat();
-			// 如果 theta 是角度，需要先转换
-			double thetaDeg = InfoSuanFa.editCycleLineAngle.toFloat();
-			double rad = qDegreesToRadians(thetaDeg);  // 角度 → 弧度
-			double result2 = qCos(rad);                // 结果约为 0.5
-			Calucate_Width_Depth_B.m_width.push_back(width* result2);
-			Calucate_Width_Depth_B.m_depth.push_back(depth);
-		} 
+		}
+
+		double width = pointDistance(single_threePoint.leftShoulder, single_threePoint.rightShoulder);
+		double depth = pointToLineDistance3D(single_threePoint.leftShoulder, single_threePoint.rightShoulder, single_threePoint.downShoulder);
+		if (!std::isfinite(width) || !std::isfinite(depth) || width <= 1e-6)
+		{
+			continue;
+		}
+		width = 1000 * width + InfoSuanFa.edit_Width_B_Coefficient.toFloat();
+		depth = 1000 * depth + InfoSuanFa.edit_Depth_B_Coefficient.toFloat();
+		if (!std::isfinite(width) || !std::isfinite(depth))
+		{
+			continue;
+		}
+		double thetaDeg = InfoSuanFa.editCycleLineAngle.toFloat();
+		double rad = qDegreesToRadians(thetaDeg);
+		double result2 = qCos(rad);
+		ID_SELECT_B.push_back(i);
+		vectorThreePoints_B.push_back(single_threePoint);
+		Calucate_Width_Depth_B.m_width.push_back(width * result2);
+		Calucate_Width_Depth_B.m_depth.push_back(depth);
 	}
+
 	if (vectorThreePoints_B.empty())
 	{
 		RecordData(QStringLiteral("识别失败"), 1);
-		return false;//识别失败
+		_callOneTimes_B->success_B = false;
+		return false;
 	}
 	_multifyRecognize_B = vectorThreePoints_B;
-	return true; //成功识别 
+	return true;
 }
 bool PolePieceMeasureWin::StartRecongize_B(pcl::PointCloud<pcl::PointXYZ>::Ptr source_Cloud)
 {
