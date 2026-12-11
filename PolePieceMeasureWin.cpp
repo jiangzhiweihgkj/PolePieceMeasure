@@ -276,6 +276,7 @@ PolePieceMeasureWin::PolePieceMeasureWin(QWidget *parent)
     down_Points = pcl::PointCloud<pcl::PointXYZRGB>::Ptr(new pcl::PointCloud<pcl::PointXYZRGB>);
     m_Spot_Check_Shoulder_Point_A = pcl::PointCloud<pcl::PointXYZRGB>::Ptr(new pcl::PointCloud<pcl::PointXYZRGB>);//点检点云初始化
     m_Spot_Check_Cloud_A = pcl::PointCloud<pcl::PointXYZ>::Ptr(new pcl::PointCloud<pcl::PointXYZ>);//点检点云初始化
+    m_Spot_Check_Cloud_B = pcl::PointCloud<pcl::PointXYZ>::Ptr(new pcl::PointCloud<pcl::PointXYZ>);//点检点云B初始化
   
     _ThreePoint2RGBcloud.RGB_left_Cloud = pcl::PointCloud<pcl::PointXYZRGB>::Ptr(new pcl::PointCloud<pcl::PointXYZRGB>);
     _ThreePoint2RGBcloud.RGB_right_Cloud = pcl::PointCloud<pcl::PointXYZRGB>::Ptr(new pcl::PointCloud<pcl::PointXYZRGB>);
@@ -2206,58 +2207,59 @@ void PolePieceMeasureWin::onSocketReadyRead()//接收socket服务器消息
 	   Communication::PlcCommands cmd  ;
 
 
-    if (_callOneTimes->class_A_B.State_A==CallOneTimes::SYS_RESULT_FEEDBACK&&QString::fromLocal8Bit(recvData)== 
-        QStringLiteral("3D1,ACKNOWLEDGE,%1,OK\r\n").arg(_callOneTimes->class_A_B.Result_A.Number_CameraCaptures))
+    if (_callOneTimes->class_A_B.State_A==CallOneTimes::SYS_RESULT_FEEDBACK&&QString::fromLocal8Bit(recvData).contains(
+        QStringLiteral("3D1,ACKNOWLEDGE,%1,OK").arg(_callOneTimes->class_A_B.Result_A.Number_CameraCaptures)))
     {
         _callOneTimes->class_A_B.State_A = CallOneTimes::SYS_EMPTY;//SYS_EMPTY
-         RecordData(QStringLiteral("发送检测结果A成功"));
+         RecordData(QStringLiteral("给HMI发送检测结果A成功"));
 
     }
-    if (_callOneTimes->class_A_B.State_B==CallOneTimes::SYS_RESULT_FEEDBACK &&QString::fromLocal8Bit(recvData)==
-        QStringLiteral("3D2,ACKNOWLEDGE,%1,OK\r\n").arg(_callOneTimes->class_A_B.Result_B.Number_CameraCaptures))
+    if (_callOneTimes->class_A_B.State_B==CallOneTimes::SYS_RESULT_FEEDBACK &&QString::fromLocal8Bit(recvData).contains(
+        QStringLiteral("3D2,ACKNOWLEDGE,%1,OK").arg(_callOneTimes->class_A_B.Result_B.Number_CameraCaptures)))
     {
         _callOneTimes->class_A_B.State_B = CallOneTimes::SYS_EMPTY;//SYS_EMPTY 
        // on_btnStartCollectPoint_clicked();
-        RecordData(QStringLiteral("发送检测结果B成功"));
+        RecordData(QStringLiteral("给HMI发送检测结果B成功"));
 
     }
-    if (_callOneTimes->class_A_B.State_A==CallOneTimes::SYS_GRAB_SEND&&QString::fromLocal8Bit(recvData)== 
-        QStringLiteral("3D1,ACKNOWLEDGE,%1,OK\r\n").arg(_callOneTimes->class_A_B.Result_A.Number_CameraCaptures))
+    if (_callOneTimes->class_A_B.State_A==CallOneTimes::SYS_GRAB_SEND&&QString::fromLocal8Bit(recvData).contains(
+        QStringLiteral("3D1,ACKNOWLEDGE,%1,OK").arg(_callOneTimes->class_A_B.Result_A.Number_CameraCaptures)))
     {
-       // on_btnStartCollectPoint_clicked();
-        cmd.cam1Start = 10.0f; 
-        plc->setCamera1Command(10.0f, 0);//SYS_EMPTY
-        _callOneTimes->class_A_B.State_A = CallOneTimes::SYS_EMPTY;//SYS_EMPTY
-        RecordData(QStringLiteral("接收开始采集反馈A成功"));
-    }
-    if (_callOneTimes->class_A_B.State_A==CallOneTimes::SYS_GRAB_SEND&&QString::fromLocal8Bit(recvData)== 
-        QStringLiteral("3D1,ACKNOWLEDGE,%1,ERR\r\n").arg(_callOneTimes->class_A_B.Result_A.Number_CameraCaptures))
-    {
-       // on_btnStartCollectPoint_clicked();
-        cmd.cam1Start = 0.0; 
-        plc->setCamera1Command(11.0f, 0);//SYS_EMPTY
+       // on_btnStartCollectPoint_A_clicked();
+       // plc->setCamera1Command(10.0f, 0);//SYS_EMPTY
         _callOneTimes->class_A_B.State_A = CallOneTimes::SYS_EMPTY;//SYS_EMPTY
         RecordData(QStringLiteral("接收开始采集反馈A失败"));
+
     }
-    QThread::msleep(10);
-    if (_callOneTimes->class_A_B.State_B == CallOneTimes::SYS_GRAB_SEND && QString::fromLocal8Bit(recvData)== 
-        QStringLiteral("3D2,ACKNOWLEDGE,%1,OK\r\n").arg(_callOneTimes->class_A_B.Result_B.Number_CameraCaptures))
+    if (_callOneTimes->class_A_B.State_A==CallOneTimes::SYS_GRAB_SEND&&QString::fromLocal8Bit(recvData).contains(
+        QStringLiteral("3D1,ACKNOWLEDGE,%1,ERR").arg(_callOneTimes->class_A_B.Result_A.Number_CameraCaptures)))
     {
-       // on_btnStartCollectPoint_B_clicked();
-        cmd.cam2Start = 10.0; 
-        plc->setCamera2Command(10.0f, 0);//SYS_EMPTY
+       // on_btnStartCollectPoint_clicked();
+       
+       // plc->setCamera1Command(11.0f, 0);//SYS_EMPTY
+        _callOneTimes->class_A_B.State_A = CallOneTimes::SYS_EMPTY;//SYS_EMPTY
+         RecordData(QStringLiteral("接收开始采集反馈A失败"), 2);
+
+    }
+   // QThread::msleep(10);
+    if (_callOneTimes->class_A_B.State_B == CallOneTimes::SYS_GRAB_SEND && QString::fromLocal8Bit(recvData).contains(
+        QStringLiteral("3D2,ACKNOWLEDGE,%1,OK").arg(_callOneTimes->class_A_B.Result_B.Number_CameraCaptures)))
+    {
+       // on_btnStartCollectPoint_B_clicked();        
+       // plc->setCamera2Command(10.0f, 0);//SYS_EMPTY
         _callOneTimes->class_A_B.State_B = CallOneTimes::SYS_EMPTY;//SYS_EMPTY
         RecordData(QStringLiteral("接收开始采集反馈B成功"));
 
     }
-    if (_callOneTimes->class_A_B.State_B == CallOneTimes::SYS_GRAB_SEND && QString::fromLocal8Bit(recvData)== 
-        QStringLiteral("3D2,ACKNOWLEDGE,%1,ERR\r\n").arg(_callOneTimes->class_A_B.Result_B.Number_CameraCaptures))
+    if (_callOneTimes->class_A_B.State_B == CallOneTimes::SYS_GRAB_SEND && QString::fromLocal8Bit(recvData).contains(
+        QStringLiteral("3D2,ACKNOWLEDGE,%1,ERR").arg(_callOneTimes->class_A_B.Result_B.Number_CameraCaptures)))
     {
        // on_btnStartCollectPoint_B_clicked();
-        cmd.cam2Start = 0.0; 
-        plc->setCamera1Command(11.0f, 0);//SYS_EMPTY
+       // cmd.cam2Start = 0.0; 
+       // plc->setCamera1Command(11.0f, 0);//SYS_EMPTY
         _callOneTimes->class_A_B.State_B = CallOneTimes::SYS_EMPTY;//SYS_EMPTY
-        RecordData(QStringLiteral("接收开始采集反馈B失败")); 
+         RecordData(QStringLiteral("接收开始采集反馈B失败"), 2);
+
     }
     RecordData(QStringLiteral("接收Socket服务器消息：%1").arg(QString::fromLocal8Bit(recvData)));
 }

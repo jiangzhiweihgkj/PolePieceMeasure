@@ -139,6 +139,12 @@ public:
 	// 只改相机1/相机2的启动+结果，不影响另一台相机与其它信号（推荐用这个）
 	void setCamera1Command(float startValue, float resultValue);
 	void setCamera2Command(float startValue, float resultValue);
+	// 只改相机结果信号（D2316/D2320），不影响启动信号
+	void setCamera1Result(float resultValue);
+	void setCamera2Result(float resultValue);
+	// 只清相机结果信号（D2316/D2320），不影响启动信号
+	void clearCamera1Result();
+	void clearCamera2Result();
 	// 最近一次从 PLC 读到的信号快照（线程安全）
 	PlcSignals lastSignals() const;
 

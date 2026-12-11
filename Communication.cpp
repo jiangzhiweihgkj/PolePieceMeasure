@@ -131,6 +131,15 @@ void Communication::run()
 	modelTimer.start();
 	QVector<quint16> lastOut;                 // 上次写给 PLC 的 10 个字
 	QString lastModel;
+	// 上次实际写出的启动值：用于"写过了才清"，避免 PLC 完成信号尚未复位时把新启动值提前清掉
+	float lastSentCam1Start = 0.0f;
+	float lastSentCam2Start = 0.0f;
+	// 上次实际写出的结果值：用于"写过了才清"，避免结果还没写出去就被下降沿清掉
+	float lastSentCam1Result = 0.0f;
+	float lastSentCam2Result = 0.0f;
+	// 上一轮的触发值：结果只在触发信号下降沿（非0 -> 0）清零
+	float lastTriggerCam1 = 0.0f;
+	float lastTriggerCam2 = 0.0f;
 
 	m_pollingActive = true;
 
@@ -163,7 +172,31 @@ void Communication::run()
 			connected = true;
 			failCount = 0;
 			backoffMs = 500;
+
+			// 连接成功后先把 PLC 侧的信号寄存器清零，避免残留上一次的值：
+			//   D2300~D2307：相机1/2触发(D2300/D2302) + 相机1/2完成(D2304/D2306)
+			//   D2314~D2321：相机1/2启动(D2314/D2318) + 相机1/2结果(D2316/D2320)
+			const QVector<quint16> zeroWords(8, 0);
+			if (!writeValues(AreaDM, kAddrTriggerDone, zeroWords, m_timeoutMs) ||
+				!writeValues(AreaDM, quint16(kAddrHeartbeat + 2), zeroWords, m_timeoutMs))
+				emit sendCommunicateMessage(QStringLiteral("PLC连接后清零寄存器失败：%1").arg(m_lastError));
+
+			// 同步清空本机待写出的相机命令，避免下一轮又把旧值写回去
+			{
+				QMutexLocker lock(&m_dataMutex);
+				m_commands.cam1Start = 0.0f;
+				m_commands.cam1Result = 0.0f;
+				m_commands.cam2Start = 0.0f;
+				m_commands.cam2Result = 0.0f;
+			}
+			lastSentCam1Start = 0.0f;
+			lastSentCam2Start = 0.0f;
+			lastSentCam1Result = 0.0f;
+			lastSentCam2Result = 0.0f;
+			lastTriggerCam1 = 0.0f;
+			lastTriggerCam2 = 0.0f;
 			lastOut.clear();
+
 			emit sendCommunicateMessage(QStringLiteral("PLC已连接：%1:%2（PLC节点=%3，本机节点=%4）")
 				.arg(m_ip).arg(m_port).arg(m_serverNode).arg(m_clientNode));
 		}
@@ -175,14 +208,14 @@ void Communication::run()
 		QVector<float> trigDone;
 		if (!readReals(AreaDM, kAddrTriggerDone, 4, trigDone, m_timeoutMs))
 			err = QStringLiteral("读 D2300~D2307（触发/完成）失败：%1").arg(m_lastError);
-		/*else
+		else
 		{
-			QString v1 = QStringLiteral("批量读取寄存器地址成功：%1，值：%2").arg(kAddrTriggerDone).arg(trigDone[0]) ;
+			/*QString v1 = QStringLiteral("批量读取寄存器地址成功：%1，值：%2").arg(kAddrTriggerDone).arg(trigDone[0]) ;
 			QString v2 = QStringLiteral("批量读取寄存器地址成功：%1，值：%2").arg(kAddrTriggerDone+2).arg(trigDone[1]) ;;
 			QString v3 = QStringLiteral("批量读取寄存器地址成功：%1，值：%2").arg(kAddrTriggerDone+4).arg(trigDone[2]) ;;
 			QString v4 = QStringLiteral("批量读取寄存器地址成功：%1，值：%2").arg(kAddrTriggerDone+6).arg(trigDone[3]) ;;
-			emit sendCommunicateMessage(v1+"\r\n"+ v2 + "\r\n"+ v3 + "\r\n"+ v4 + "\r\n");
-		}*/
+			emit sendCommunicateMessage(v1+"\r\n"+ v2 + "\r\n"+ v3 + "\r\n"+ v4 + "\r\n");*/
+		}
 		// 2.2 缓存位实时编码值：D2330~D2333
 		QVector<float> encoders;
 		if (err.isEmpty() && !readReals(AreaDM, kAddrCacheEncoder, 2, encoders, m_timeoutMs))
@@ -205,7 +238,34 @@ void Communication::run()
 			modelTimer.restart();
 		}
 
-		// 2.4 失败处理：连续 3 轮失败就重连（sendFinsFrame 出错时会 abort，这里要重新连）
+		// 2.4 完成信号应答：读到 D2304/D2306 = 10 后写 0 清零
+		//     一个 REAL 占 2 字，写 2 字即可整体清零；两个同时完成时一次写 D2304~D2307，
+		//     不能并入 D2312 批次，否则会写穿到 D2308~D2311（不属于本软件的地址）
+		if (err.isEmpty())
+		{
+			QVector<quint16> doneZeros;
+			int doneAddr = int(kAddrTriggerDone) + 4;   // D2304 相机1完成
+			if (trigDone.value(2) == kCamOk)
+			{
+				doneZeros.append(0);
+				doneZeros.append(0);
+			}
+			if (trigDone.value(3) == kCamOk)
+			{
+				if (doneZeros.isEmpty())
+					doneAddr = int(kAddrTriggerDone) + 6;   // D2306 相机2完成
+				doneZeros.append(0);
+				doneZeros.append(0);
+			}
+			if (!doneZeros.isEmpty() &&
+				!writeValues(AreaDM, quint16(doneAddr), doneZeros, m_timeoutMs))
+				err = QStringLiteral("清完成信号 D%1~D%2 失败：%3")
+					.arg(doneAddr)
+					.arg(doneAddr + doneZeros.size() - 1)
+					.arg(m_lastError);
+		}
+
+		// 2.5 失败处理：连续 3 轮失败就重连（sendFinsFrame 出错时会 abort，这里要重新连）
 		if (!err.isEmpty())
 		{
 			emit sendCommunicateMessage(err);
@@ -223,7 +283,7 @@ void Communication::run()
 		}
 		failCount = 0;
 
-		// 2.5 缓存快照 + 通知界面
+		// 2.6 缓存快照 + 通知界面
 		PlcSignals sig;
 		sig.cam1Trigger = trigDone.value(0);   // D2300
 		sig.cam2Trigger = trigDone.value(1);   // D2302
@@ -245,26 +305,65 @@ void Communication::run()
 			QMutexLocker lock(&m_dataMutex);
 			cmd = m_commands;
 		}
+		const PlcCommands snapshot = cmd;   // 本轮快照：写回时用于判断界面是否又改了值
 
 		// 3.1 心跳：默认 0，每 1 秒给一次 1（保持一个轮询周期）
-		cmd.heartbeat = (quint64(beatTimer.elapsed() % 1000) < quint64(qMax(20, m_intervalMs))) ? 1.0f : 0.0f;
+		cmd.heartbeat = (quint64(beatTimer.elapsed() % 1000) < quint64(qMax(20, m_intervalMs))) ? 1.0f : 1.0f;
 
 		// 3.2 "谁写谁清"：PLC 握手完成后把本机写的信号清掉
+		// 启动值必须确实写出过（lastSent 非 0）才允许清，否则 PLC 完成信号还没复位时
+		// 会把界面刚设置、尚未写入的启动值(10)提前清掉，导致永远写不进 D2314/D2318。
+		// PLC完成信号D2304/D2306=10时：同时清启动(D2314/D2318)和结果(D2316/D2320)；
+		// 结果另外保留触发下降沿兜底清零，避免完成信号丢失时结果一直挂在寄存器里。
+		const bool cam1TriggerFell = lastTriggerCam1 != 0.0f && sig.cam1Trigger == 0.0f;
+		const bool cam2TriggerFell = lastTriggerCam2 != 0.0f && sig.cam2Trigger == 0.0f;
+		bool clearCam1Start = false;
+		bool clearCam2Start = false;
+		bool clearCam1Result = false;
+		bool clearCam2Result = false;
 		if (m_autoClearCommands)
 		{
-			//if (qAbs(sig.cam1Done- kCamOk)<0.01f)   
-			//	cmd.cam1Start = 0.0f;   // 相机1完成 -> 清启动信号
-			//if (qAbs(sig.cam2Done- kCamOk)<0.01f)    
-			//	cmd.cam2Start = 0.0f;   // 相机2完成 -> 清启动信号
-			if ((sig.cam1Done== kCamOk))   
-				cmd.cam1Start = 0.0f;   // 相机1完成 -> 清启动信号
-			if ((sig.cam2Done== kCamOk))    
-				cmd.cam2Start = 0.0f;   // 相机2完成 -> 清启动信号
-			if (sig.cam1Trigger == 0.0f)   
-				cmd.cam1Result = 0.0f;  // 触发归零 -> 清上次结果
-			if (sig.cam2Trigger == 0.0f)   
+			// PLC完成信号D2304/D2306=10：清启动信号(D2314/D2318)和结果信号(D2316/D2320)
+			if (sig.cam1Done == kCamOk)
+			{
+				if (lastSentCam1Start != 0.0f)
+				{
+					cmd.cam1Start = 0.0f;
+					clearCam1Start = true;
+				}
+				if (lastSentCam1Result != 0.0f)
+				{
+					cmd.cam1Result = 0.0f;
+					clearCam1Result = true;
+				}
+			}
+			if (sig.cam2Done == kCamOk)
+			{
+				if (lastSentCam2Start != 0.0f)
+				{
+					cmd.cam2Start = 0.0f;
+					clearCam2Start = true;
+				}
+				if (lastSentCam2Result != 0.0f)
+				{
+					cmd.cam2Result = 0.0f;
+					clearCam2Result = true;
+				}
+			}
+			// 触发信号下降沿兜底：清上次结果
+			if (cam1TriggerFell && lastSentCam1Result != 0.0f)
+			{
+				cmd.cam1Result = 0.0f;
+				clearCam1Result = true;
+			}
+			if (cam2TriggerFell && lastSentCam2Result != 0.0f)
+			{
 				cmd.cam2Result = 0.0f;
+				clearCam2Result = true;
+			}
 		}
+		lastTriggerCam1 = sig.cam1Trigger;
+		lastTriggerCam2 = sig.cam2Trigger;
 
 		// 3.3 组帧：5 个 REAL，低字在前
 		QVector<quint16> out;
@@ -293,15 +392,29 @@ void Communication::run()
 			else
 			{
 				lastOut = out;
-				QMutexLocker lock(&m_dataMutex);
-				m_commands = cmd;   // 存回（含心跳和自动清零的结果），界面可查
-		 
-			/*QString v1 = QStringLiteral("批量写入寄存器地址成功：%1，值：%2").arg(kAddrTriggerDone).arg(trigDone[0]);
-			QString v2 = QStringLiteral("批量写入寄存器地址成功：%1，值：%2").arg(kAddrTriggerDone + 2).arg(trigDone[1]);;
-			QString v3 = QStringLiteral("批量写入寄存器地址成功：%1，值：%2").arg(kAddrTriggerDone + 4).arg(trigDone[2]);;
-			QString v4 = QStringLiteral("批量写入寄存器地址成功：%1，值：%2").arg(kAddrTriggerDone + 6).arg(trigDone[3]);;
-			emit sendCommunicateMessage(v1 + "\r\n" + v2 + "\r\n" + v3 + "\r\n" + v4 + "\r\n");*/
-		 
+				{
+					// 只合并本线程负责的字段，且"值没被界面改过"才覆盖（CAS），
+					// 避免把界面在写 PLC 期间新设置的相机命令覆盖丢失
+					QMutexLocker lock(&m_dataMutex);
+					m_commands.heartbeat = cmd.heartbeat;
+					if (clearCam1Start && qFuzzyCompare(m_commands.cam1Start + 1.0f, snapshot.cam1Start + 1.0f))
+						m_commands.cam1Start = 0.0f;
+					if (clearCam2Start && qFuzzyCompare(m_commands.cam2Start + 1.0f, snapshot.cam2Start + 1.0f))
+						m_commands.cam2Start = 0.0f;
+					if (clearCam1Result && qFuzzyCompare(m_commands.cam1Result + 1.0f, snapshot.cam1Result + 1.0f))
+						m_commands.cam1Result = 0.0f;
+					if (clearCam2Result && qFuzzyCompare(m_commands.cam2Result + 1.0f, snapshot.cam2Result + 1.0f))
+						m_commands.cam2Result = 0.0f;
+				}
+				lastSentCam1Start = cmd.cam1Start;
+				lastSentCam2Start = cmd.cam2Start;
+				lastSentCam1Result = cmd.cam1Result;
+				lastSentCam2Result = cmd.cam2Result;
+
+				/*emit sendCommunicateMessage(QStringLiteral(
+					"批量写入 D2312~D2321 成功：心跳=%1，相机1启动=%2，相机1结果=%3，相机2启动=%4，相机2结果=%5")
+					.arg(cmd.heartbeat).arg(cmd.cam1Start).arg(cmd.cam1Result)
+					.arg(cmd.cam2Start).arg(cmd.cam2Result));*/
 			}
 		}
 
@@ -993,6 +1106,30 @@ void Communication::setCamera2Command(float startValue, float resultValue)
 	QMutexLocker lock(&m_dataMutex);
 	m_commands.cam2Start = startValue;
 	m_commands.cam2Result = resultValue;
+}
+
+void Communication::setCamera1Result(float resultValue)
+{
+	QMutexLocker lock(&m_dataMutex);
+	m_commands.cam1Result = resultValue;
+}
+
+void Communication::setCamera2Result(float resultValue)
+{
+	QMutexLocker lock(&m_dataMutex);
+	m_commands.cam2Result = resultValue;
+}
+
+void Communication::clearCamera1Result()
+{
+	QMutexLocker lock(&m_dataMutex);
+	m_commands.cam1Result = 0.0f;
+}
+
+void Communication::clearCamera2Result()
+{
+	QMutexLocker lock(&m_dataMutex);
+	m_commands.cam2Result = 0.0f;
 }
 
 Communication::PlcSignals Communication::lastSignals() const

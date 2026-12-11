@@ -225,10 +225,10 @@ void CallOneTimes::run()
 		{ 
 			CreateWorkDir(_callOneTimesMainWork);
 			cloudsResultDeal =pcl::make_shared<pcl::PointCloud<pcl::PointXYZ>>(); 
-			QString path = SavePath + QStringLiteral("/") + QStringLiteral("1.ply");
+			QString path = SavePath + QStringLiteral("/") + QStringLiteral("A.ply");
 			int result = pcl::io::savePLYFileBinary(path.toStdString(), *cloudsResult);
 			cloudsResultDeal = cloudsResult; 
-			emit onsendStatus(QStringLiteral("点云保存成功"));
+			emit onsendStatus(QStringLiteral("点云A保存成功"));
 			emit onsendCloudDeal();
  			ThreadStatus = CallOneTimes::SYS_NOWORK;
 		}

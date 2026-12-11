@@ -7,7 +7,7 @@
     <x>0</x>
     <y>0</y>
     <width>1472</width>
-    <height>943</height>
+    <height>839</height>
    </rect>
   </property>
   <property name="sizePolicy">
@@ -273,13 +273,13 @@ QScrollBar::sub-line:vertical { height: 0; }
 QScrollBar::add-page:vertical,
 QScrollBar::sub-page:vertical { background: transparent; }</string>
   </property>
-  <layout class="QGridLayout" name="gridLayout_22">
+  <layout class="QGridLayout" name="gridLayout_23">
    <item row="0" column="0">
     <widget class="QGroupBox" name="groupBox_2">
      <property name="font">
       <font>
        <family>微软雅黑</family>
-            <pointsize>14</pointsize>
+       <pointsize>14</pointsize>
        <weight>75</weight>
        <bold>true</bold>
       </font>
@@ -477,7 +477,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
      <property name="font">
       <font>
        <family>微软雅黑</family>
-            <pointsize>14</pointsize>
+       <pointsize>14</pointsize>
        <weight>75</weight>
        <bold>true</bold>
       </font>
@@ -672,7 +672,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
      <property name="font">
       <font>
        <family>微软雅黑</family>
-            <pointsize>14</pointsize>
+       <pointsize>14</pointsize>
        <weight>75</weight>
        <bold>true</bold>
       </font>
@@ -912,12 +912,190 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
      </layout>
     </widget>
    </item>
+   <item row="0" column="5">
+    <widget class="QGroupBox" name="groupBox_9">
+     <property name="font">
+      <font>
+       <family>微软雅黑</family>
+       <pointsize>14</pointsize>
+       <weight>75</weight>
+       <bold>true</bold>
+      </font>
+     </property>
+     <property name="title">
+      <string>控制输出</string>
+     </property>
+     <layout class="QGridLayout" name="gridLayout_7">
+      <item row="2" column="3">
+       <widget class="QPushButton" name="btnSaveRecipe">
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>40</height>
+         </size>
+        </property>
+        <property name="font">
+         <font>
+          <pointsize>13</pointsize>
+          <weight>75</weight>
+          <bold>true</bold>
+         </font>
+        </property>
+        <property name="styleSheet">
+         <string notr="true"/>
+        </property>
+        <property name="text">
+         <string>保存配方</string>
+        </property>
+       </widget>
+      </item>
+      <item row="1" column="0" colspan="2">
+       <widget class="QPushButton" name="btnStartCollectPoint_B">
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>40</height>
+         </size>
+        </property>
+        <property name="font">
+         <font>
+          <pointsize>13</pointsize>
+          <weight>75</weight>
+          <bold>true</bold>
+         </font>
+        </property>
+        <property name="styleSheet">
+         <string notr="true"/>
+        </property>
+        <property name="text">
+         <string>B开始采集</string>
+        </property>
+       </widget>
+      </item>
+      <item row="2" column="0">
+       <widget class="QPushButton" name="btnAddRecipe">
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>40</height>
+         </size>
+        </property>
+        <property name="font">
+         <font>
+          <pointsize>13</pointsize>
+          <weight>75</weight>
+          <bold>true</bold>
+         </font>
+        </property>
+        <property name="styleSheet">
+         <string notr="true"/>
+        </property>
+        <property name="text">
+         <string>新增配方</string>
+        </property>
+       </widget>
+      </item>
+      <item row="0" column="2" colspan="2">
+       <widget class="QPushButton" name="btnStopCollectPoint">
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>40</height>
+         </size>
+        </property>
+        <property name="font">
+         <font>
+          <pointsize>13</pointsize>
+          <weight>75</weight>
+          <bold>true</bold>
+         </font>
+        </property>
+        <property name="styleSheet">
+         <string notr="true"/>
+        </property>
+        <property name="text">
+         <string>A停止采集</string>
+        </property>
+       </widget>
+      </item>
+      <item row="2" column="1" colspan="2">
+       <widget class="QPushButton" name="btnDeleteRecipe">
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>40</height>
+         </size>
+        </property>
+        <property name="font">
+         <font>
+          <pointsize>13</pointsize>
+          <weight>75</weight>
+          <bold>true</bold>
+         </font>
+        </property>
+        <property name="styleSheet">
+         <string notr="true"/>
+        </property>
+        <property name="text">
+         <string>删除配方</string>
+        </property>
+       </widget>
+      </item>
+      <item row="1" column="2" colspan="2">
+       <widget class="QPushButton" name="btnStopCollectPoint_B">
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>40</height>
+         </size>
+        </property>
+        <property name="font">
+         <font>
+          <pointsize>13</pointsize>
+          <weight>75</weight>
+          <bold>true</bold>
+         </font>
+        </property>
+        <property name="styleSheet">
+         <string notr="true"/>
+        </property>
+        <property name="text">
+         <string>B停止采集</string>
+        </property>
+       </widget>
+      </item>
+      <item row="0" column="0" colspan="2">
+       <widget class="QPushButton" name="btnStartCollectPoint">
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>40</height>
+         </size>
+        </property>
+        <property name="font">
+         <font>
+          <pointsize>13</pointsize>
+          <weight>75</weight>
+          <bold>true</bold>
+         </font>
+        </property>
+        <property name="styleSheet">
+         <string notr="true"/>
+        </property>
+        <property name="text">
+         <string>A开始采集</string>
+        </property>
+       </widget>
+      </item>
+     </layout>
+    </widget>
+   </item>
    <item row="1" column="0" colspan="2">
     <widget class="QGroupBox" name="groupBox_6">
      <property name="font">
       <font>
        <family>微软雅黑</family>
-            <pointsize>14</pointsize>
+       <pointsize>14</pointsize>
        <weight>75</weight>
        <bold>true</bold>
       </font>
@@ -926,73 +1104,6 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
       <string>工作输出路径</string>
      </property>
      <layout class="QGridLayout" name="gridLayout_21">
-      <item row="0" column="0" colspan="3">
-       <layout class="QHBoxLayout" name="horizontalLayout_10">
-        <item>
-         <widget class="QLabel" name="label_30">
-          <property name="minimumSize">
-           <size>
-            <width>0</width>
-            <height>40</height>
-           </size>
-          </property>
-          <property name="font">
-           <font>
-            <pointsize>13</pointsize>
-            <weight>75</weight>
-            <bold>true</bold>
-           </font>
-          </property>
-          <property name="text">
-           <string>A面点云输出路径：</string>
-          </property>
-         </widget>
-        </item>
-        <item>
-         <widget class="QLineEdit" name="editOutPath">
-          <property name="minimumSize">
-           <size>
-            <width>0</width>
-            <height>30</height>
-           </size>
-          </property>
-          <property name="font">
-           <font>
-            <pointsize>13</pointsize>
-            <weight>75</weight>
-            <bold>true</bold>
-           </font>
-          </property>
-          <property name="text">
-           <string/>
-          </property>
-         </widget>
-        </item>
-        <item>
-         <widget class="QPushButton" name="btnOutPutDirectory">
-          <property name="minimumSize">
-           <size>
-            <width>0</width>
-            <height>40</height>
-           </size>
-          </property>
-          <property name="font">
-           <font>
-            <pointsize>13</pointsize>
-            <weight>75</weight>
-            <bold>true</bold>
-           </font>
-          </property>
-          <property name="styleSheet">
-           <string notr="true"/>
-          </property>
-          <property name="text">
-           <string>浏览</string>
-          </property>
-         </widget>
-        </item>
-       </layout>
-      </item>
       <item row="1" column="0" colspan="3">
        <layout class="QGridLayout" name="gridLayout_11">
         <item row="0" column="0">
@@ -1060,6 +1171,46 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
         </item>
        </layout>
       </item>
+      <item row="3" column="0">
+       <widget class="QPushButton" name="btnSavePoint">
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>40</height>
+         </size>
+        </property>
+        <property name="font">
+         <font>
+          <pointsize>13</pointsize>
+          <weight>75</weight>
+          <bold>true</bold>
+         </font>
+        </property>
+        <property name="styleSheet">
+         <string notr="true"/>
+        </property>
+        <property name="text">
+         <string>数据导出</string>
+        </property>
+       </widget>
+      </item>
+      <item row="3" column="2">
+       <widget class="QPushButton" name="btnParamRead">
+        <property name="font">
+         <font>
+          <pointsize>13</pointsize>
+          <weight>75</weight>
+          <bold>true</bold>
+         </font>
+        </property>
+        <property name="styleSheet">
+         <string notr="true"/>
+        </property>
+        <property name="text">
+         <string>读取参数</string>
+        </property>
+       </widget>
+      </item>
       <item row="2" column="0" colspan="3">
        <layout class="QGridLayout" name="gridLayout_5">
         <item row="0" column="0">
@@ -1118,29 +1269,6 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
         </item>
        </layout>
       </item>
-      <item row="3" column="0">
-       <widget class="QPushButton" name="btnSavePoint">
-        <property name="minimumSize">
-         <size>
-          <width>0</width>
-          <height>40</height>
-         </size>
-        </property>
-        <property name="font">
-         <font>
-          <pointsize>13</pointsize>
-          <weight>75</weight>
-          <bold>true</bold>
-         </font>
-        </property>
-        <property name="styleSheet">
-         <string notr="true"/>
-        </property>
-        <property name="text">
-         <string>数据导出</string>
-        </property>
-       </widget>
-      </item>
       <item row="3" column="1">
        <widget class="QPushButton" name="btnParamSave">
         <property name="font">
@@ -1158,48 +1286,104 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
         </property>
        </widget>
       </item>
-      <item row="3" column="2">
-       <widget class="QPushButton" name="btnParamRead">
-        <property name="font">
-         <font>
-          <pointsize>13</pointsize>
-          <weight>75</weight>
-          <bold>true</bold>
-         </font>
+      <item row="0" column="0" colspan="3">
+       <layout class="QHBoxLayout" name="horizontalLayout_10">
+        <item>
+         <widget class="QLabel" name="label_30">
+          <property name="minimumSize">
+           <size>
+            <width>0</width>
+            <height>40</height>
+           </size>
+          </property>
+          <property name="font">
+           <font>
+            <pointsize>13</pointsize>
+            <weight>75</weight>
+            <bold>true</bold>
+           </font>
+          </property>
+          <property name="text">
+           <string>A面点云输出路径：</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QLineEdit" name="editOutPath">
+          <property name="minimumSize">
+           <size>
+            <width>0</width>
+            <height>30</height>
+           </size>
+          </property>
+          <property name="font">
+           <font>
+            <pointsize>13</pointsize>
+            <weight>75</weight>
+            <bold>true</bold>
+           </font>
+          </property>
+          <property name="text">
+           <string/>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QPushButton" name="btnOutPutDirectory">
+          <property name="minimumSize">
+           <size>
+            <width>0</width>
+            <height>40</height>
+           </size>
+          </property>
+          <property name="font">
+           <font>
+            <pointsize>13</pointsize>
+            <weight>75</weight>
+            <bold>true</bold>
+           </font>
+          </property>
+          <property name="styleSheet">
+           <string notr="true"/>
+          </property>
+          <property name="text">
+           <string>浏览</string>
+          </property>
+         </widget>
+        </item>
+       </layout>
+      </item>
+      <item row="4" column="1">
+       <spacer name="verticalSpacer_3">
+        <property name="orientation">
+         <enum>Qt::Vertical</enum>
         </property>
-        <property name="styleSheet">
-         <string notr="true"/>
+        <property name="sizeHint" stdset="0">
+         <size>
+          <width>20</width>
+          <height>40</height>
+         </size>
         </property>
-        <property name="text">
-         <string>读取参数</string>
-        </property>
-       </widget>
+       </spacer>
       </item>
      </layout>
     </widget>
    </item>
    <item row="1" column="2" colspan="2">
-    <widget class="QGroupBox" name="groupBox_9">
+    <widget class="QGroupBox" name="groupBox_11">
      <property name="font">
       <font>
-       <family>微软雅黑</family>
-            <pointsize>14</pointsize>
+       <pointsize>14</pointsize>
        <weight>75</weight>
        <bold>true</bold>
       </font>
      </property>
      <property name="title">
-      <string>控制输出</string>
+      <string>参数设置</string>
      </property>
-     <layout class="QGridLayout" name="gridLayout_7">
+     <layout class="QGridLayout" name="gridLayout_22">
       <item row="0" column="0" colspan="2">
-       <widget class="QPushButton" name="btnStartCollectPoint">
-        <property name="minimumSize">
-         <size>
-          <width>0</width>
-          <height>40</height>
-         </size>
-        </property>
+       <widget class="QLabel" name="label_43">
         <property name="font">
          <font>
           <pointsize>13</pointsize>
@@ -1207,20 +1391,17 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
           <bold>true</bold>
          </font>
         </property>
-        <property name="styleSheet">
-         <string notr="true"/>
-        </property>
         <property name="text">
-         <string>A开始采集</string>
+         <string>线间百分比（%）</string>
         </property>
        </widget>
       </item>
-      <item row="0" column="2" colspan="2">
-       <widget class="QPushButton" name="btnStopCollectPoint">
+      <item row="0" column="2">
+       <widget class="QLineEdit" name="editLineSpacePercent">
         <property name="minimumSize">
          <size>
           <width>0</width>
-          <height>40</height>
+          <height>30</height>
          </size>
         </property>
         <property name="font">
@@ -1230,22 +1411,13 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
           <bold>true</bold>
          </font>
         </property>
-        <property name="styleSheet">
-         <string notr="true"/>
-        </property>
         <property name="text">
-         <string>A停止采集</string>
+         <string>0</string>
         </property>
        </widget>
       </item>
-      <item row="1" column="0" colspan="2">
-       <widget class="QPushButton" name="btnStartCollectPoint_B">
-        <property name="minimumSize">
-         <size>
-          <width>0</width>
-          <height>40</height>
-         </size>
-        </property>
+      <item row="1" column="0">
+       <widget class="QLabel" name="label_41">
         <property name="font">
          <font>
           <pointsize>13</pointsize>
@@ -1253,20 +1425,17 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
           <bold>true</bold>
          </font>
         </property>
-        <property name="styleSheet">
-         <string notr="true"/>
-        </property>
         <property name="text">
-         <string>B开始采集</string>
+         <string>检测线数：</string>
         </property>
        </widget>
       </item>
-      <item row="1" column="2" colspan="2">
-       <widget class="QPushButton" name="btnStopCollectPoint_B">
+      <item row="1" column="2">
+       <widget class="QLineEdit" name="editCheckLineNum">
         <property name="minimumSize">
          <size>
           <width>0</width>
-          <height>40</height>
+          <height>30</height>
          </size>
         </property>
         <property name="font">
@@ -1276,22 +1445,13 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
           <bold>true</bold>
          </font>
         </property>
-        <property name="styleSheet">
-         <string notr="true"/>
-        </property>
         <property name="text">
-         <string>B停止采集</string>
+         <string>0</string>
         </property>
        </widget>
       </item>
       <item row="2" column="0">
-       <widget class="QPushButton" name="btnAddRecipe">
-        <property name="minimumSize">
-         <size>
-          <width>0</width>
-          <height>40</height>
-         </size>
-        </property>
+       <widget class="QLabel" name="label_42">
         <property name="font">
          <font>
           <pointsize>13</pointsize>
@@ -1299,20 +1459,17 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
           <bold>true</bold>
          </font>
         </property>
-        <property name="styleSheet">
-         <string notr="true"/>
-        </property>
         <property name="text">
-         <string>新增配方</string>
+         <string>点云宽度：</string>
         </property>
        </widget>
       </item>
       <item row="2" column="1" colspan="2">
-       <widget class="QPushButton" name="btnDeleteRecipe">
+       <widget class="QLineEdit" name="editPointWidth">
         <property name="minimumSize">
          <size>
           <width>0</width>
-          <height>40</height>
+          <height>30</height>
          </size>
         </property>
         <property name="font">
@@ -1322,46 +1479,20 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
           <bold>true</bold>
          </font>
         </property>
-        <property name="styleSheet">
-         <string notr="true"/>
-        </property>
         <property name="text">
-         <string>删除配方</string>
-        </property>
-       </widget>
-      </item>
-      <item row="2" column="3">
-       <widget class="QPushButton" name="btnSaveRecipe">
-        <property name="minimumSize">
-         <size>
-          <width>0</width>
-          <height>40</height>
-         </size>
-        </property>
-        <property name="font">
-         <font>
-          <pointsize>13</pointsize>
-          <weight>75</weight>
-          <bold>true</bold>
-         </font>
-        </property>
-        <property name="styleSheet">
-         <string notr="true"/>
-        </property>
-        <property name="text">
-         <string>保存配方</string>
+         <string>0</string>
         </property>
        </widget>
       </item>
      </layout>
     </widget>
    </item>
-   <item row="1" column="4">
+   <item row="1" column="4" colspan="2">
     <widget class="QGroupBox" name="groupBox_10">
      <property name="font">
       <font>
        <family>微软雅黑</family>
-            <pointsize>14</pointsize>
+       <pointsize>14</pointsize>
        <weight>75</weight>
        <bold>true</bold>
       </font>
@@ -1370,8 +1501,14 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
       <string>点检参数</string>
      </property>
      <layout class="QGridLayout" name="gridLayout_20">
-      <item row="0" column="0">
-       <widget class="QPushButton" name="btnCheck_Spot">
+      <item row="4" column="0">
+       <widget class="QLabel" name="label_40">
+        <property name="minimumSize">
+         <size>
+          <width>180</width>
+          <height>0</height>
+         </size>
+        </property>
         <property name="font">
          <font>
           <pointsize>13</pointsize>
@@ -1379,16 +1516,13 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
           <bold>true</bold>
          </font>
         </property>
-        <property name="styleSheet">
-         <string notr="true"/>
-        </property>
         <property name="text">
-         <string>点检点云A</string>
+         <string>点云帧数：</string>
         </property>
        </widget>
       </item>
-      <item row="0" column="1">
-       <widget class="QPushButton" name="btnCheck_Spot_Recongize">
+      <item row="1" column="1">
+       <widget class="QPushButton" name="btnCheck_Spot_Recongize_B">
         <property name="font">
          <font>
           <pointsize>13</pointsize>
@@ -1397,7 +1531,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
          </font>
         </property>
         <property name="text">
-         <string>点检识别A</string>
+         <string>点检识别B</string>
         </property>
        </widget>
       </item>
@@ -1418,8 +1552,8 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
         </property>
        </widget>
       </item>
-      <item row="1" column="1">
-       <widget class="QPushButton" name="btnCheck_Spot_Recongize_B">
+      <item row="0" column="0">
+       <widget class="QPushButton" name="btnCheck_Spot_A">
         <property name="font">
          <font>
           <pointsize>13</pointsize>
@@ -1427,8 +1561,11 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
           <bold>true</bold>
          </font>
         </property>
+        <property name="styleSheet">
+         <string notr="true"/>
+        </property>
         <property name="text">
-         <string>点检识别B</string>
+         <string>点检点云A</string>
         </property>
        </widget>
       </item>
@@ -1529,7 +1666,21 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
         </item>
        </layout>
       </item>
-      <item row="3" column="0">
+      <item row="0" column="1">
+       <widget class="QPushButton" name="btnCheck_Spot_Recongize_A">
+        <property name="font">
+         <font>
+          <pointsize>13</pointsize>
+          <weight>75</weight>
+          <bold>true</bold>
+         </font>
+        </property>
+        <property name="text">
+         <string>点检识别A</string>
+        </property>
+       </widget>
+      </item>
+      <item row="5" column="0">
        <spacer name="verticalSpacer">
         <property name="orientation">
          <enum>Qt::Vertical</enum>
@@ -1542,17 +1693,37 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
         </property>
        </spacer>
       </item>
+      <item row="4" column="1">
+       <widget class="QLineEdit" name="editPointCloudFramNum">
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>30</height>
+         </size>
+        </property>
+        <property name="font">
+         <font>
+          <pointsize>13</pointsize>
+          <weight>75</weight>
+          <bold>true</bold>
+         </font>
+        </property>
+        <property name="text">
+         <string>120</string>
+        </property>
+       </widget>
+      </item>
      </layout>
     </widget>
    </item>
-   <item row="2" column="0" colspan="5">
+   <item row="2" column="0" colspan="6">
     <layout class="QGridLayout" name="gridLayout_3">
      <item row="0" column="0">
       <widget class="QGroupBox" name="groupBox">
        <property name="font">
         <font>
          <family>微软雅黑</family>
-              <pointsize>14</pointsize>
+         <pointsize>14</pointsize>
          <weight>75</weight>
          <bold>true</bold>
         </font>
@@ -1892,7 +2063,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
        <property name="font">
         <font>
          <family>微软雅黑</family>
-              <pointsize>14</pointsize>
+         <pointsize>14</pointsize>
          <weight>75</weight>
          <bold>true</bold>
         </font>
@@ -2304,7 +2475,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
        <property name="font">
         <font>
          <family>微软雅黑</family>
-              <pointsize>14</pointsize>
+         <pointsize>14</pointsize>
          <weight>75</weight>
          <bold>true</bold>
         </font>
@@ -2662,7 +2833,7 @@ QScrollBar::sub-page:vertical { background: transparent; }</string>
        <property name="font">
         <font>
          <family>微软雅黑</family>
-              <pointsize>14</pointsize>
+         <pointsize>14</pointsize>
          <weight>75</weight>
          <bold>true</bold>
         </font>

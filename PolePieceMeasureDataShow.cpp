@@ -1,6 +1,228 @@
 ﻿#include "PolePieceMeasureWin.h"
 #include <QtCharts/QLegendMarker>
  
+void PolePieceMeasureWin::Show_CurrentAB_Table_Show_Empty_B()
+{
+    const bool isEmpty = _multifyRecognize_B.empty() || ID_SELECT_B.empty() || separate_clouds_B.empty();
+
+    if (isEmpty)
+    {
+        _callOneTimes->class_A_B.Result_B.Number_Check_Result_NG = _callOneTimes->class_A_B.Result_B.Number_Check_Result_NG + 1;
+    }
+    int all_number_OK = _callOneTimes->class_A_B.Result_B.Number_Check_Result_OK;
+    QTableWidgetItem* widthItem = new QTableWidgetItem(QString::number(all_number_OK));
+    ui->tableAB_Show_Data->setItem(1, 0, widthItem);
+
+    int all_number_NG = _callOneTimes->class_A_B.Result_B.Number_Check_Result_NG;
+    QTableWidgetItem* widthItem1 = new QTableWidgetItem(QString::number(all_number_NG));
+    ui->tableAB_Show_Data->setItem(1, 1, widthItem1);
+    _callOneTimes->class_A_B.Result_B.Number_Check_Result_ALL = all_number_OK + all_number_NG;
+    int all_number = _callOneTimes->class_A_B.Result_B.Number_Check_Result_ALL;
+    QTableWidgetItem* widthItem2 = new QTableWidgetItem(QString::number(all_number));
+    ui->tableAB_Show_Data->setItem(1, 2, widthItem2);
+
+    _callOneTimes->class_A_B.Result_B.Yield_Check_Result_OK = all_number > 0 ? all_number_OK * 1.0 / all_number : 0.0;
+    double all_number_Yield = _callOneTimes->class_A_B.Result_B.Yield_Check_Result_OK;
+    QTableWidgetItem* widthItem3 = new QTableWidgetItem(QString::number(all_number_Yield * 100, 'f', 2) + QStringLiteral("%"));
+    ui->tableAB_Show_Data->setItem(1, 3, widthItem3);
+
+    if (isEmpty)
+    {
+        _callOneTimes->class_A_B.Result_B.Number_Depth_Result_NG = _callOneTimes->class_A_B.Result_B.Number_Depth_Result_NG + 1;
+    }
+
+    int all_number_depth_NG = _callOneTimes->class_A_B.Result_B.Number_Depth_Result_NG;
+    QTableWidgetItem* widthItem4 = new QTableWidgetItem(QString::number(all_number_depth_NG));
+    ui->tableAB_Show_Data->setItem(1, 4, widthItem4);
+    if (isEmpty)
+    {
+        _callOneTimes->class_A_B.Result_B.Number_Width_Result_NG = _callOneTimes->class_A_B.Result_B.Number_Width_Result_NG + 1;
+    }
+    int all_number_width_NG = _callOneTimes->class_A_B.Result_B.Number_Width_Result_NG;
+    QTableWidgetItem* widthItem5 = new QTableWidgetItem(QString::number(all_number_width_NG));
+    ui->tableAB_Show_Data->setItem(1, 5, widthItem5);
+
+    //识别失败，B面槽深/槽宽结果写0
+    _callOneTimes->class_A_B.Result_B.Measure_Depth_Result = 0.0;
+    _callOneTimes->class_A_B.Result_B.Measure_Width_Result = 0.0;
+    double Measure_Depth_Result = _callOneTimes->class_A_B.Result_B.Measure_Depth_Result;
+    QTableWidgetItem* widthItem6 = new QTableWidgetItem(QString::number(Measure_Depth_Result, 'f', 2));
+    ui->tableAB_Show_Data->setItem(1, 6, widthItem6);
+
+    //B面槽宽/槽深明细表也写0
+    ui->tb_Widget_B->setItem(0, 1, new QTableWidgetItem(QStringLiteral("0.00")));//平均宽度
+    ui->tb_Widget_B->setItem(1, 1, new QTableWidgetItem(QStringLiteral("0.00")));//最大宽度
+    ui->tb_Widget_B->setItem(2, 1, new QTableWidgetItem(QStringLiteral("0.00")));//最小宽度
+    ui->tb_Widget_B->setItem(0, 3, new QTableWidgetItem(QStringLiteral("0.00")));//平均深度
+    ui->tb_Widget_B->setItem(1, 3, new QTableWidgetItem(QStringLiteral("0.00")));//最大深度
+    ui->tb_Widget_B->setItem(2, 3, new QTableWidgetItem(QStringLiteral("0.00")));//最小深度
+
+    _callOneTimes->class_A_B.Result_B.Depth_Model = InfoSuanFa.editDetectedDepthMin + "-" + InfoSuanFa.editDetectedDepthMax;
+    QString  Depth_Model = _callOneTimes->class_A_B.Result_B.Depth_Model;
+    QTableWidgetItem* widthItem7 = new QTableWidgetItem(Depth_Model);
+    ui->tableAB_Show_Data->setItem(1, 7, widthItem7);
+
+    double Measure_Width_Result = _callOneTimes->class_A_B.Result_B.Measure_Width_Result;
+    QTableWidgetItem* widthItem8 = new QTableWidgetItem(QString::number(Measure_Width_Result, 'f', 2));
+    ui->tableAB_Show_Data->setItem(1, 8, widthItem8);
+
+    _callOneTimes->class_A_B.Result_B.Width_Model = InfoSuanFa.editDetectedWidthMin + "-" + InfoSuanFa.editDetectedWidthMax;
+    QString  Width_Model = _callOneTimes->class_A_B.Result_B.Width_Model;
+    QTableWidgetItem* widthItem9 = new QTableWidgetItem(Width_Model);
+    ui->tableAB_Show_Data->setItem(1, 9, widthItem9);
+
+    //// 设置所有单元格内容居中
+    for (int row = 0; row < ui->tableAB_Show_Data->rowCount(); ++row)
+    {
+        for (int col = 0; col < ui->tableAB_Show_Data->columnCount(); ++col)
+        {
+            QTableWidgetItem* item = ui->tableAB_Show_Data->item(row, col);
+            if (item)
+                item->setTextAlignment(Qt::AlignCenter);
+        }
+    }
+    auto ToPoint2Data = [](double v) -> QString {
+        std::ostringstream o;
+        o << std::fixed << std::setprecision(2) << v;
+        return QString::fromStdString(o.str());
+        };
+    QString B_Max_Width = ToPoint2Data(0);
+    QString B_Mean_Width = ToPoint2Data(0);
+    QString B_Min_Width = ToPoint2Data(0);
+
+    QString B_Max_Depth = ToPoint2Data(0);
+    QString B_Mean_Depth = ToPoint2Data(0);
+    QString B_Min_Depth = ToPoint2Data(0);
+
+    QDateTime date = QDateTime::currentDateTime();
+    QString strWorkName = date.toString("yyyy / MM / dd / hh:mm:ss");
+    int index_B = all_number - 1;
+    DataExcelUi->tableWidgetExcel_B->insertRow(index_B);
+    DataExcelUi->tableWidgetExcel_B->setItem(index_B, 0, new QTableWidgetItem(QString::number(index_B)));//序号
+    DataExcelUi->tableWidgetExcel_B->setItem(index_B, 1, new QTableWidgetItem(strWorkName));//日期
+    DataExcelUi->tableWidgetExcel_B->setItem(index_B, 2, new QTableWidgetItem(B_Mean_Depth));//B面槽深均值
+    DataExcelUi->tableWidgetExcel_B->setItem(index_B, 3, new QTableWidgetItem(B_Max_Depth));//B面槽深最大值
+    DataExcelUi->tableWidgetExcel_B->setItem(index_B, 4, new QTableWidgetItem(B_Min_Depth));//B面槽深最小值
+    DataExcelUi->tableWidgetExcel_B->setItem(index_B, 5, new QTableWidgetItem(QStringLiteral("NG")));//B面槽深结果
+    DataExcelUi->tableWidgetExcel_B->setItem(index_B, 6, new QTableWidgetItem(B_Mean_Width));//B面槽宽均值
+    DataExcelUi->tableWidgetExcel_B->setItem(index_B, 7, new QTableWidgetItem(B_Max_Width));//B面槽宽最大值
+    DataExcelUi->tableWidgetExcel_B->setItem(index_B, 8, new QTableWidgetItem(B_Min_Width));//B面槽宽最小值
+    DataExcelUi->tableWidgetExcel_B->setItem(index_B, 9, new QTableWidgetItem(QStringLiteral("NG")));//B面槽宽结果
+}
+void PolePieceMeasureWin::Show_CurrentAB_Table_Show_Empty_A()
+{
+    const bool isEmpty = _multifyRecognize.empty() || ID_SELECT.empty() || separate_clouds.empty();
+
+    if (isEmpty)
+    {
+        _callOneTimes->class_A_B.Result_A.Number_Check_Result_NG = _callOneTimes->class_A_B.Result_A.Number_Check_Result_NG + 1;
+    }
+    int all_number_OK = _callOneTimes->class_A_B.Result_A.Number_Check_Result_OK;
+    QTableWidgetItem* widthItem = new QTableWidgetItem(QString::number(all_number_OK));
+    ui->tableAB_Show_Data->setItem(0, 0, widthItem);
+
+    int all_number_NG = _callOneTimes->class_A_B.Result_A.Number_Check_Result_NG;
+    QTableWidgetItem* widthItem1 = new QTableWidgetItem(QString::number(all_number_NG));
+    ui->tableAB_Show_Data->setItem(0, 1, widthItem1);
+    _callOneTimes->class_A_B.Result_A.Number_Check_Result_ALL = all_number_OK + all_number_NG;
+    int all_number = _callOneTimes->class_A_B.Result_A.Number_Check_Result_ALL;
+    QTableWidgetItem* widthItem2 = new QTableWidgetItem(QString::number(all_number));
+    ui->tableAB_Show_Data->setItem(0, 2, widthItem2);
+
+    _callOneTimes->class_A_B.Result_A.Yield_Check_Result_OK = all_number > 0 ? all_number_OK * 1.0 / all_number : 0.0;
+    double all_number_Yield = _callOneTimes->class_A_B.Result_A.Yield_Check_Result_OK;
+    QTableWidgetItem* widthItem3 = new QTableWidgetItem(QString::number(all_number_Yield * 100, 'f', 2) + QStringLiteral("%"));
+    ui->tableAB_Show_Data->setItem(0, 3, widthItem3);
+
+    if (isEmpty)
+    {
+        _callOneTimes->class_A_B.Result_A.Number_Depth_Result_NG = _callOneTimes->class_A_B.Result_A.Number_Depth_Result_NG + 1;
+    }
+
+    int all_number_depth_NG = _callOneTimes->class_A_B.Result_A.Number_Depth_Result_NG;
+    QTableWidgetItem* widthItem4 = new QTableWidgetItem(QString::number(all_number_depth_NG));
+    ui->tableAB_Show_Data->setItem(0, 4, widthItem4);
+    if (isEmpty)
+    {
+        _callOneTimes->class_A_B.Result_A.Number_Width_Result_NG = _callOneTimes->class_A_B.Result_A.Number_Width_Result_NG + 1;
+    }
+    int all_number_width_NG = _callOneTimes->class_A_B.Result_A.Number_Width_Result_NG;
+    QTableWidgetItem* widthItem5 = new QTableWidgetItem(QString::number(all_number_width_NG));
+    ui->tableAB_Show_Data->setItem(0, 5, widthItem5);
+
+    //识别失败，A面槽深/槽宽结果写0
+    _callOneTimes->class_A_B.Result_A.Measure_Depth_Result = 0.0;
+    _callOneTimes->class_A_B.Result_A.Measure_Width_Result = 0.0;
+    double Measure_Depth_Result = _callOneTimes->class_A_B.Result_A.Measure_Depth_Result;
+    QTableWidgetItem* widthItem6 = new QTableWidgetItem(QString::number(Measure_Depth_Result, 'f', 2));
+    ui->tableAB_Show_Data->setItem(0, 6, widthItem6);
+
+    //A面槽宽/槽深明细表也写0
+    ui->tb_Widget_A->setItem(0, 1, new QTableWidgetItem(QStringLiteral("0.00")));//平均宽度
+    ui->tb_Widget_A->setItem(1, 1, new QTableWidgetItem(QStringLiteral("0.00")));//最大宽度
+    ui->tb_Widget_A->setItem(2, 1, new QTableWidgetItem(QStringLiteral("0.00")));//最小宽度
+    ui->tb_Widget_A->setItem(0, 3, new QTableWidgetItem(QStringLiteral("0.00")));//平均深度
+    ui->tb_Widget_A->setItem(1, 3, new QTableWidgetItem(QStringLiteral("0.00")));//最大深度
+    ui->tb_Widget_A->setItem(2, 3, new QTableWidgetItem(QStringLiteral("0.00")));//最小深度
+    ui->labelMeanWidth->setText(QStringLiteral("0.00"));
+    ui->labelMaxWidth->setText(QStringLiteral("0.00"));
+    ui->labelMinWidth->setText(QStringLiteral("0.00"));
+    ui->labelMeanDepth->setText(QStringLiteral("0.00"));
+    ui->labelMaxDepth->setText(QStringLiteral("0.00"));
+    ui->labelMinDepth->setText(QStringLiteral("0.00"));
+
+    _callOneTimes->class_A_B.Result_A.Depth_Model = InfoSuanFa.editDetectedDepthMin + "-" + InfoSuanFa.editDetectedDepthMax;
+    QString  Depth_Model = _callOneTimes->class_A_B.Result_A.Depth_Model;
+    QTableWidgetItem* widthItem7 = new QTableWidgetItem(Depth_Model);
+    ui->tableAB_Show_Data->setItem(0, 7, widthItem7);
+
+    double Measure_Width_Result = _callOneTimes->class_A_B.Result_A.Measure_Width_Result;
+    QTableWidgetItem* widthItem8 = new QTableWidgetItem(QString::number(Measure_Width_Result, 'f', 2));
+    ui->tableAB_Show_Data->setItem(0, 8, widthItem8);
+
+    _callOneTimes->class_A_B.Result_A.Width_Model = InfoSuanFa.editDetectedWidthMin + "-" + InfoSuanFa.editDetectedWidthMax;
+    QString  Width_Model = _callOneTimes->class_A_B.Result_A.Width_Model;
+    QTableWidgetItem* widthItem9 = new QTableWidgetItem(Width_Model);
+    ui->tableAB_Show_Data->setItem(0, 9, widthItem9);
+
+    //// 设置所有单元格内容居中
+    for (int row = 0; row < ui->tableAB_Show_Data->rowCount(); ++row)
+    {
+        for (int col = 0; col < ui->tableAB_Show_Data->columnCount(); ++col)
+        {
+            QTableWidgetItem* item = ui->tableAB_Show_Data->item(row, col);
+            if (item)
+                item->setTextAlignment(Qt::AlignCenter);
+        }
+    }
+    auto ToPoint2Data = [](double v) -> QString {
+        std::ostringstream o;
+        o << std::fixed << std::setprecision(2) << v;
+        return QString::fromStdString(o.str());
+        };
+    QString A_Max_Width = ToPoint2Data(0);
+    QString A_Mean_Width = ToPoint2Data(0);
+    QString A_Min_Width = ToPoint2Data(0);
+
+    QString A_Max_Depth = ToPoint2Data(0);
+    QString A_Mean_Depth = ToPoint2Data(0);
+    QString A_Min_Depth = ToPoint2Data(0);
+
+    QDateTime date = QDateTime::currentDateTime();
+    QString strWorkName = date.toString("yyyy / MM / dd / hh:mm:ss");
+    int index_A = all_number - 1;
+    DataExcelUi->tableWidgetExcel_A->insertRow(index_A);
+    DataExcelUi->tableWidgetExcel_A->setItem(index_A, 0, new QTableWidgetItem(QString::number(index_A)));//序号
+    DataExcelUi->tableWidgetExcel_A->setItem(index_A, 1, new QTableWidgetItem(strWorkName));//日期
+    DataExcelUi->tableWidgetExcel_A->setItem(index_A, 2, new QTableWidgetItem(A_Mean_Depth));//A面槽深均值
+    DataExcelUi->tableWidgetExcel_A->setItem(index_A, 3, new QTableWidgetItem(A_Max_Depth));//A面槽深最大值
+    DataExcelUi->tableWidgetExcel_A->setItem(index_A, 4, new QTableWidgetItem(A_Min_Depth));//A面槽深最小值
+    DataExcelUi->tableWidgetExcel_A->setItem(index_A, 5, new QTableWidgetItem(QStringLiteral("NG")));//A面槽深结果
+    DataExcelUi->tableWidgetExcel_A->setItem(index_A, 6, new QTableWidgetItem(A_Mean_Width));//A面槽宽均值
+    DataExcelUi->tableWidgetExcel_A->setItem(index_A, 7, new QTableWidgetItem(A_Max_Width));//A面槽宽最大值
+    DataExcelUi->tableWidgetExcel_A->setItem(index_A, 8, new QTableWidgetItem(A_Min_Width));//A面槽宽最小值
+    DataExcelUi->tableWidgetExcel_A->setItem(index_A, 9, new QTableWidgetItem(QStringLiteral("NG")));//A面槽宽结果
+}
 void PolePieceMeasureWin::Show_CurrentAB_Table_Show()
 {
     // 在构造函数里 
@@ -291,6 +513,8 @@ void PolePieceMeasureWin::tableAB_Show()
     }
 }
  
+
+
 void PolePieceMeasureWin::show_A_Depth_Line_Chart(QVector<QPointF> data1, QVector<QPointF> data2, QVector<QPointF> depth_min, QVector<QPointF> depth_max)
 { 
     if (m_chartView_A_Depth)
@@ -1284,7 +1508,14 @@ void PolePieceMeasureWin::on_btnSetting_clicked()//设置
 	connect(ParamUi->btnStopCollectPoint_B, &QPushButton::clicked, this, &PolePieceMeasureWin::onbtnStopCollectPointClicked_B, Qt::UniqueConnection); 
    
     connect(ParamUi->btnSavePoint, &QPushButton::clicked,  this, &PolePieceMeasureWin::onbtnSavePointClicked, Qt::UniqueConnection); 
-    connect(ParamUi->btnCheck_Spot, &QPushButton::clicked,  this, &PolePieceMeasureWin::on_btnCheck_Spot_clicked, Qt::UniqueConnection);//点检
+    connect(ParamUi->btnCheck_Spot_A, &QPushButton::clicked,  this, &PolePieceMeasureWin::on_btnCheck_Spot_A_clicked, Qt::UniqueConnection);//点检
+    connect(ParamUi->btnCheck_Spot_B, &QPushButton::clicked,  this, &PolePieceMeasureWin::on_btnCheck_Spot_B_clicked, Qt::UniqueConnection);//点检
+
+    connect(ParamUi->btnCheck_Spot_Recongize_A, &QPushButton::clicked,  this, &PolePieceMeasureWin::on_btnCheck_Spot_Recongize_A_clicked, Qt::UniqueConnection);//点检识别
+    connect(ParamUi->btnCheck_Spot_Recongize_B, &QPushButton::clicked,  this, &PolePieceMeasureWin::on_btnCheck_Spot_Recongize_B_clicked, Qt::UniqueConnection);//点检识别
+
+
+
     connect(ParamUi->btnAddRecipe, &QPushButton::clicked, this, &PolePieceMeasureWin::on_btnAddRecipe_clicked, Qt::UniqueConnection);//新增配方
     connect(ParamUi->btnSaveRecipe, &QPushButton::clicked, this, &PolePieceMeasureWin::on_btnSaveRecipe_clicked, Qt::UniqueConnection);//保存配方
     connect(ParamUi->btnDeleteRecipe, &QPushButton::clicked, this, &PolePieceMeasureWin::on_btnDeleteRecipe_clicked, Qt::UniqueConnection);//删除配方
@@ -1307,12 +1538,12 @@ void PolePieceMeasureWin::on_btnSetting_clicked()//设置
 void PolePieceMeasureWin::onbtnStopCollectPointClicked()
 {
     iniSettingParam();
-    on_btnStopCollectPoint_clicked();
+    on_btnStopCollectPoint_A_clicked();
 }
 void PolePieceMeasureWin::onbtnStartCollectPointClicked()
 {
     iniSettingParam();
-    on_btnStartCollectPoint_clicked();
+    on_btnStartCollectPoint_A_clicked();
 }
 void PolePieceMeasureWin::onbtnStopCollectPointClicked_B()
 {
@@ -1369,7 +1600,10 @@ void PolePieceMeasureWin::onbtnOutPutDirectory_ResultClicked()
 void PolePieceMeasureWin::onbtnSavePointClicked()
 {
     iniSettingParam();
-    on_btnSavePoint_clicked();
+    on_btnSavePoint_clickedS();
+    /*onbtnConnectCameraClicked();
+    onbtnConnectCamera_BClicked();
+    onbtnConnectPLCClicked();*/
 }
 void PolePieceMeasureWin::onBtnParamReadClicked()
 {

@@ -1,6 +1,7 @@
 ﻿#include "PolePieceMeasureWin.h"
 void PolePieceMeasureWin::on_btnLoadCloud_clicked()
 {	
+	
 	// 打开文件选择对话框，支持的格式为PLY和PCD
 	QString fileName = QFileDialog::getOpenFileName(this, tr("Open Point Cloud File"), "", tr("Point Cloud Files (*.ply *.pcd)"));
 
@@ -67,7 +68,7 @@ void PolePieceMeasureWin::on_btnLoadCloud_clicked()
 	}
 	source_separate_clouds.clear();
 	source_separate_clouds = separateCloud(source_cloud);
-
+	ParamUi->editPointCloudFramNum->setText(QString::number(source_separate_clouds.size()));
 	if (ui->checkBox_auto->isChecked())
 	{
 		on_btndebug_A_clicked();
@@ -77,16 +78,7 @@ void PolePieceMeasureWin::on_btnLoadCloud_clicked()
  }
 void  PolePieceMeasureWin::onslotReceiveCloud()
 {
-	/* Process.m_Cloud.reset(new pcl::PointCloud<pcl::PointXYZ>(*_callOneTimes->merged_cloud));
-
-   // Process.m_Cloud = _callOneTimes->merged_cloud;
-    if (Process.m_Cloud == nullptr || Process.m_Cloud->empty())
-    {
-        updateStates(QStringLiteral("点云为空，无法处理"));
-        updateRecord2(QStringLiteral("点云为空，无法处理"), 1);
-        return;
-    }*/
-	//pointsClar(); 
+	onbtnStopCollectPointClicked();
 	Init_Clear();
 	source_cloud.reset(new pcl::PointCloud<pcl::PointXYZ>);
 	source_cloud->clear(); separate_clouds.clear();
@@ -95,16 +87,39 @@ void  PolePieceMeasureWin::onslotReceiveCloud()
 	source_cloud_raw = source_cloud;   // 保存未裁剪的原始点云，供重复识别时重新裁剪
  	separate_clouds = separateCloud(source_cloud);
 	source_separate_clouds = separateCloud(source_cloud);
-	 
+	ParamUi->editPointCloudFramNum->setText(QString::number(source_separate_clouds.size())); 
 	roi_cloud = pcl::make_shared<pcl::PointCloud<pcl::PointXYZ>>();
+	roi_cloud->clear();
+	 /*****************************************************************/
+ 
 	 
+ 	roiPercent = InfoSuanFa.editRoiPercent.toDouble();
+	centerPercent = InfoSuanFa.editCentrePoint_A.toDouble();
+ 	roi_cloud = slash_line_deal_A(source_cloud, roiPercent, centerPercent);
 	ui->tableFrame->clearContents();    // 清空单元格内容，表头不变
 	ui->tableFrame->setRowCount(0);    // 设置为0行，彻底清空内容，表头依然会显示
-	updateViewer(source_cloud);
+	if (ui->checkbox_roi->isChecked())
+	{
+		ui->openGLWidget_Result->showPointCloud(roi_cloud);
+	}
+	else
+	{
+		ui->openGLWidget_Result->showPointCloud(source_cloud);
+	}
+ 
 	if (ui->checkBox_auto->isChecked())
 	{
 		on_btndebug_A_clicked();
-	}
+	} 
+
+	/***************************************************/
+	//ui->tableFrame->clearContents();    // 清空单元格内容，表头不变
+	//ui->tableFrame->setRowCount(0);    // 设置为0行，彻底清空内容，表头依然会显示
+	////updateViewer(source_cloud);
+	//if (ui->checkBox_auto->isChecked())
+	//{
+	//	on_btndebug_A_clicked();
+	//}
 }
 
 void PolePieceMeasureWin::on_btndebug_A_clicked()//debug
@@ -161,9 +176,14 @@ void PolePieceMeasureWin::on_btndebug_A_clicked()//debug
 	{
 		ui->Result_A->setText(QStringLiteral("NG"));
 		ui->Result_A->setStyleSheet(QStringLiteral("color: rgb(255,0,0);"));
-		RecordData(QStringLiteral("识别失败：未找到有效肩点"), 2);
-		plc->setCamera1Command(0.0f, 11.0f); 
-		return;
+		RecordData(QStringLiteral("A识别失败：未找到有效肩点"), 2);
+		_callOneTimes->class_A_B.State_A = CallOneTimes::SYS_RESULT_FEEDBACK;
+		double huancunjuli_A = _callOneTimes->class_A_B.Result_A.Number_CameraHuanCunDis;
+		double huancunjuli_B = _callOneTimes->class_A_B.Result_B.Number_CameraHuanCunDis;
+		send2DVisionCommand(QStringLiteral("3D1,RESULT,%1,%2,%3,NGend").arg(_callOneTimes->class_A_B.Result_A.Number_CameraCaptures).arg(huancunjuli_A).arg(huancunjuli_B));
+		plc->setCamera1Result(11.0f); 
+		Show_CurrentAB_Table_Show_Empty_A();
+ 		return;
 	}
 	Result_A_Show();
 	new_A_updateTable(); tableAB_Show();
@@ -1709,9 +1729,11 @@ void PolePieceMeasureWin::Result_A_Show()//结果显示
 		ui->Result_A->setStyleSheet(QStringLiteral("color: rgb(0,255,0);"));     // 绿色
 		//给服务器发送OK信号 片数+缓存距离  例如：3D1,RESULT,12,12.35,OK\r\n
 		_callOneTimes->class_A_B.State_A = CallOneTimes::SYS_RESULT_FEEDBACK; 
-		double huancunjuli = _callOneTimes->class_A_B.Result_A.Number_CameraHuanCunDis;
-		//send2DVisionCommand(QStringLiteral("3D1,RESULT,%1,%2,OK\r\n").arg(_callOneTimes->class_A_B.Result_A.Number_CameraCaptures).arg(huancunjuli));
-		plc->setCamera1Command(0.0f, 10.0f);
+		double huancunjuli_A = _callOneTimes->class_A_B.Result_A.Number_CameraHuanCunDis;
+		double huancunjuli_B = _callOneTimes->class_A_B.Result_B.Number_CameraHuanCunDis;
+		send2DVisionCommand(QStringLiteral("3D1,RESULT,%1,%2,%3,OKend").arg(_callOneTimes->class_A_B.Result_A.Number_CameraCaptures).arg(huancunjuli_A).arg(huancunjuli_B));
+		plc->setCamera1Result(10.0f);
+ 		RecordData(QStringLiteral("给PLC D2316(REAL)写 %1").arg(10.0), 2);
 		QString path = CreateOkNgTimeDir(ParamUi->editOutPath->text(), true) + "/OK.ply";
 		int result = pcl::io::savePLYFileBinary(path.toStdString(), *source_cloud);
 		if (result != 0)
@@ -1725,9 +1747,13 @@ void PolePieceMeasureWin::Result_A_Show()//结果显示
 		ui->Result_A->setStyleSheet(QStringLiteral("color: rgb(255,0,0);"));          // 红色 
 		//给服务器发送OK信号 片数+缓存距离  例如：3D1,RESULT,12,12.35,OK\r\n
 		_callOneTimes->class_A_B.State_A = CallOneTimes::SYS_RESULT_FEEDBACK;
-		double huancunjuli = _callOneTimes->class_A_B.Result_A.Number_CameraHuanCunDis;
-		//send2DVisionCommand(QStringLiteral("3D1,RESULT,%1,%2,NG\r\n").arg(_callOneTimes->class_A_B.Result_A.Number_CameraCaptures).arg(huancunjuli));
-		plc->setCamera1Command(0.0f, 11.0f);
+		double huancunjuli_A = _callOneTimes->class_A_B.Result_A.Number_CameraHuanCunDis;
+		double huancunjuli_B = _callOneTimes->class_A_B.Result_B.Number_CameraHuanCunDis;
+		send2DVisionCommand(QStringLiteral("3D1,RESULT,%1,%2,%3,NGend").arg(_callOneTimes->class_A_B.Result_A.Number_CameraCaptures).arg(huancunjuli_A).arg(huancunjuli_B));
+		plc->setCamera1Result(11.0f);
+		 
+
+		RecordData(QStringLiteral("给PLC D2316(REAL)写 %1").arg(11.0), 2);
 
 		QString path = CreateOkNgTimeDir(ParamUi->editOutPath->text(), false)+"/NG.ply";//创建 年月日/OK|NG/时刻 目录;//创建 年月日/OK|NG/时刻 目录
 		int result = pcl::io::savePLYFileBinary(path.toStdString(), *source_cloud);
@@ -1900,23 +1926,38 @@ pcl::PointCloud<pcl::PointXYZ>::Ptr PolePieceMeasureWin::slidingAverageZ(
 }
 
 //点检
-void PolePieceMeasureWin::on_btnCheck_Spot_clicked()
+void PolePieceMeasureWin::on_btnCheck_Spot_A_clicked()
 {
-	
+	if (!source_cloud || source_cloud->points.empty())
+	{
+		QMessageBox::warning(this, QStringLiteral("Warning"), QStringLiteral("请加载点云A"));
+		return;
+	}
 
-
+	ui->openGLWidget_Result->clear();
 	iniSettingParam();
+	int startfram_A = ParamUi->editPointStartFram->text().toInt();
+	int spotNum_A = ParamUi->editCheck_Spot_Num->text().toInt();   // 点检帧数
+	if (spotNum_A <= 0)
+	{
+		QMessageBox::warning(this, QStringLiteral("Warning"), QStringLiteral("点检帧数必须大于0"));
+		return;
+	}
+
 	m_Spot_Check_Cloud_A.reset(new pcl::PointCloud<pcl::PointXYZ>);
 	m_Spot_Check_Cloud_A->clear();
- 	separate_clouds = separateCloud(source_cloud);
-	int N = static_cast<int>(separate_clouds.size());
- 	m_Spot_Check_Cloud_A = Seperate_Spot_Check_Cloud_A(source_cloud, InfoSuanFa.editCheck_Spot_Num.toInt());
+	// 用原始点云重新分帧：上一次识别已把source_cloud裁剪过，直接用它会导致点检显示上一次的图
+	pcl::PointCloud<pcl::PointXYZ>::Ptr baseCloud =
+		(source_cloud_raw && !source_cloud_raw->points.empty()) ? source_cloud_raw : source_cloud;
+	separate_clouds = separateCloud(baseCloud);
+	// 按"起始帧 + 点检帧数"取帧，不再误用"点云结束剔除帧"(editCheckThreshold)
+	m_Spot_Check_Cloud_A = mergeRange(separate_clouds, startfram_A, startfram_A + spotNum_A - 1);
 	auto centre = InfoSuanFa.editCentrePoint_A.toDouble();
 	auto roi_percent = InfoSuanFa.editRoiPercent.toDouble();
-	auto roi_cloud = roiAcquire(m_Spot_Check_Cloud_A,roi_percent,centre);
+	auto roi_cloud_SPOT_CHECK = roiAcquire(m_Spot_Check_Cloud_A,roi_percent,centre);
 	if (ui->checkbox_roi->isChecked())
 	{
-		ui->openGLWidget_Result->showPointCloud(roi_cloud);
+		ui->openGLWidget_Result->showPointCloud(roi_cloud_SPOT_CHECK);
 	}
 	else
 	{
@@ -1925,6 +1966,12 @@ void PolePieceMeasureWin::on_btnCheck_Spot_clicked()
 	}
 
 }
+pcl::PointCloud<pcl::PointXYZ>::Ptr PolePieceMeasureWin::slash_line_deal_B(pcl::PointCloud<pcl::PointXYZ>::Ptr src_cloud, double roi_Percent, double center_Percent)//划线
+{
+
+	return nullptr;
+}
+
 pcl::PointCloud<pcl::PointXYZ>::Ptr PolePieceMeasureWin::slash_line_deal_A(pcl::PointCloud<pcl::PointXYZ>::Ptr src_cloud, double roi_Percent,double center_Percent)//划线
 {
 	iniSettingParam();
@@ -1972,4 +2019,55 @@ pcl::PointCloud<pcl::PointXYZ>::Ptr PolePieceMeasureWin::slash_line_deal_A(pcl::
 	}
 	//ui->openGLWidget_Result->showPointCloud(merged_cloud);
 	return merged_cloud;
+}
+
+void PolePieceMeasureWin::on_btnCheck_Spot_B_clicked()
+{
+	if (!source_cloud_B || source_cloud_B->points.empty())
+	{
+		QMessageBox::warning(this, QStringLiteral("Warning"), QStringLiteral("请加载点云B"));
+		return;
+	}
+
+	ui->openGLWidget_Result_B->clear();
+	iniSettingParam();
+	int startfram_B = ParamUi->editPointStartFram->text().toInt();
+	int spotNum_B = ParamUi->editCheck_Spot_Num->text().toInt();   // 点检帧数
+	if (spotNum_B <= 0)
+	{
+		QMessageBox::warning(this, QStringLiteral("Warning"), QStringLiteral("点检帧数必须大于0"));
+		return;
+	}
+
+	m_Spot_Check_Cloud_B.reset(new pcl::PointCloud<pcl::PointXYZ>);
+	m_Spot_Check_Cloud_B->clear();
+	// 用原始点云重新分帧：上一次识别已把source_cloud_B裁剪过，直接用它会导致点检显示上一次的图
+	pcl::PointCloud<pcl::PointXYZ>::Ptr baseCloud =
+		(source_cloud_raw_B && !source_cloud_raw_B->points.empty()) ? source_cloud_raw_B : source_cloud_B;
+	separate_clouds_B = separateCloud(baseCloud);
+	// 按"起始帧 + 点检帧数"取帧
+	m_Spot_Check_Cloud_B = mergeRange(separate_clouds_B, startfram_B, startfram_B + spotNum_B - 1);
+	auto centre = InfoSuanFa.editCentrePoint_B.toDouble();
+	auto roi_percent = InfoSuanFa.editRoiPercent.toDouble();
+	auto roi_cloud_SPOT_CHECK = roiAcquire(m_Spot_Check_Cloud_B, roi_percent, centre);
+	if (ui->checkbox_roi->isChecked())
+	{
+		ui->openGLWidget_Result_B->showPointCloud(roi_cloud_SPOT_CHECK);
+	}
+	else
+	{
+		ui->openGLWidget_Result_B->showPointCloud(m_Spot_Check_Cloud_B);
+	}
+}
+
+void  PolePieceMeasureWin::on_btnCheck_Spot_Recongize_A_clicked()
+{
+	//对于点检，先设置一个占比比较大的区域初步将点云裁剪，要包含三个槽，然后将roi后的区域分为三等份，每等份有一个槽，在一个std::vector里面，然后将
+	//进行多帧分离，然后使用算法进行计算，计算的的肩点点云和结果都用std::vector存储，然后将计算结果
+
+}
+void  PolePieceMeasureWin::on_btnCheck_Spot_Recongize_B_clicked()
+{
+
+
 }

@@ -191,8 +191,9 @@ public:
         void on_btnDisConnectCamera_clicked();//断开轮廓仪A
         void on_btnConnectCamera_B_clicked();//连接轮廓仪B
         void on_btnDisConnectCamera_B_clicked();//断开轮廓仪B
-        void on_btnStartCollectPoint_clicked();//开始采集A
-        void on_btnStopCollectPoint_clicked();//停止采集A
+        void on_btnStartCollectPoint_A_clicked();//开始采集A
+        void on_btnStartCollectPoint_clicked();//总体开始采集
+        void on_btnStopCollectPoint_A_clicked();//停止采集A
         void on_btnStartCollectPoint_B_clicked();//开始采集B
         void on_btnStopCollectPoint_B_clicked();//停止采集B
         void on_btnOutPutDirectory_clicked();//浏览
@@ -206,8 +207,9 @@ public:
         void on_btnBrowse_B_clicked();//浏览B
         void on_btnInput_B_clicked();//导出B
         void on_btnInput_A_clicked();//导出A        
+        void on_btnSavePoint_clicked();//导出A        
 public:
-    void on_btnSavePoint_clicked();//开始采集
+    void on_btnSavePoint_clickedS();//开始采集
 
 #pragma region 点云识别  PYF 写目前不用了
 public:
@@ -381,6 +383,8 @@ private Q_SLOTS:
 #pragma region 数据图形化显示
  public:
        void Show_CurrentAB_Table_Show();
+       void Show_CurrentAB_Table_Show_Empty_B();
+       void Show_CurrentAB_Table_Show_Empty_A();
        void tableAB_Show();
        void setHeaderText(QGraphicsTextItem* m_headerText, const QStringList& lines);//左上角显示平均值，标准差和Cpk
        std::vector<pcl::PointCloud<pcl::PointXYZ>::Ptr> showResultPoint;
@@ -413,6 +417,7 @@ private:
     void finishCameraTask(bool isCameraA, bool isConnect, bool success, const QString& errorMessage);//回到UI线程更新状态
     bool cameraTaskRunningA = false;
     bool cameraTaskRunningB = false;
+    bool pendingConnectCameraB = false;//A相机连接完成后再连接B相机
     QVector<QThread*> cameraTaskThreads;
 
     Ui::PolePieceMeasureWinClass *ui;
@@ -642,6 +647,7 @@ private Q_SLOTS:
 #pragma region 点检功能执行
      public:
          pcl::PointCloud<pcl::PointXYZ>::Ptr m_Spot_Check_Cloud_A = nullptr;//点检点云
+         pcl::PointCloud<pcl::PointXYZ>::Ptr m_Spot_Check_Cloud_B = nullptr;//点检点云B
          pcl::PointCloud<pcl::PointXYZRGB>::Ptr m_Spot_Check_Shoulder_Point_A = nullptr;//点检识别肩点点云
          //点检最低点   先将点云排序然后取最低的前十位索引的点Z值求平均 得到最低Z值   
          //点检高点     先以最低点的索引为基准，向前取二十点和向后取二十点，求
@@ -651,8 +657,12 @@ private Q_SLOTS:
          pcl::PointCloud<pcl::PointXYZ>::Ptr  mergeRange(const std::vector<pcl::PointCloud<pcl::PointXYZ>::Ptr>& sep_cloud,
              int min_index, int max_index);
 private Q_SLOTS:
-          void on_btnCheck_Spot_clicked();		  
-          pcl::PointCloud<pcl::PointXYZ>::Ptr slash_line_deal_A(pcl::PointCloud<pcl::PointXYZ>::Ptr src_cloud , double roi_Percent,double center_Percent);//划线
+          void on_btnCheck_Spot_A_clicked();		  
+          void on_btnCheck_Spot_B_clicked();		  
+          void on_btnCheck_Spot_Recongize_A_clicked();
+          void on_btnCheck_Spot_Recongize_B_clicked();
+           pcl::PointCloud<pcl::PointXYZ>::Ptr slash_line_deal_A(pcl::PointCloud<pcl::PointXYZ>::Ptr src_cloud , double roi_Percent,double center_Percent);//划线
+          pcl::PointCloud<pcl::PointXYZ>::Ptr slash_line_deal_B(pcl::PointCloud<pcl::PointXYZ>::Ptr src_cloud , double roi_Percent,double center_Percent);//划线
 
 #pragma endregion
 #pragma region   work 线程

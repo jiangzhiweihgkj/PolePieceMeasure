@@ -471,6 +471,13 @@ void PolePieceMeasureWin::finishCameraTask(bool isCameraA, bool isConnect, bool 
         cameraTaskRunningB = false;
     }
 
+    //A相机连接流程结束后，再启动B相机连接，避免两个线程同时调用GoSdk
+    const bool connectBNext = isCameraA && isConnect && pendingConnectCameraB;
+    if (connectBNext)
+    {
+        pendingConnectCameraB = false;
+    }
+
     const QString cameraName = isCameraA ? QStringLiteral("A") : QStringLiteral("B");
     QLabel* stateLabel = nullptr;
     QPushButton* btnConnect = nullptr;
@@ -512,6 +519,10 @@ void PolePieceMeasureWin::finishCameraTask(bool isCameraA, bool isConnect, bool 
             cameraLed->setLedOn(isConnect);
         }
         RecordData(cameraName + (isConnect ? QStringLiteral("相机连接成功") : QStringLiteral("相机断开成功")));
+        if (connectBNext)
+        {
+            onbtnConnectCamera_BClicked();
+        }
         return;
     }
 
@@ -541,6 +552,11 @@ void PolePieceMeasureWin::finishCameraTask(bool isCameraA, bool isConnect, bool 
     {
         RecordData(cameraName + QStringLiteral("相机断开连接失败：") + errorMessage, 2);
         QMessageBox::warning(this, QStringLiteral("Tips"), cameraName + QStringLiteral("相机断开连接失败\n") + errorMessage);
+    }
+
+    if (connectBNext)
+    {
+        onbtnConnectCamera_BClicked();
     }
 }
 
@@ -709,14 +725,22 @@ void  PolePieceMeasureWin::onReceiveStatus(QString content)
     {
         //需要给PLC发送开始检测完成信号void Communication::setCamera1Command(float startValue, float resultValue)
 		plc->setCamera1Command(10, 0);
+        qInfo() << QStringLiteral("写入PLC开始采集反馈A10");
     }
     else if (content.contains(QStringLiteral("A相机开始采集失败")))
     {
         plc->setCamera1Command(11, 0); 
+        qInfo() << QStringLiteral("写入PLC开始采集反馈A11");
+
     }
     RecordData((QStringLiteral("A:")+content),1);
+
 }
 void PolePieceMeasureWin::on_btnStartCollectPoint_clicked()//A相机开始采集
+{
+
+}
+void PolePieceMeasureWin::on_btnStartCollectPoint_A_clicked()//A相机开始采集
 { 
     if (ParamUi->CameraConnectState->text() != QStringLiteral("connected"))
     {
@@ -734,7 +758,7 @@ void PolePieceMeasureWin::on_btnStartCollectPoint_clicked()//A相机开始采集
     //_callOneTimes_B->_callOneTimesMainWork = ParamUi->editOutPath_Result->text();
 }
 
-void PolePieceMeasureWin::on_btnStopCollectPoint_clicked()//A相机停止采集
+void PolePieceMeasureWin::on_btnStopCollectPoint_A_clicked()//A相机停止采集
 {  
     if (ParamUi->CameraConnectState->text() != QStringLiteral("connected"))
     {
@@ -1063,6 +1087,15 @@ void PolePieceMeasureWin::on_btnCameraA_clicked()//处理
 }
  
 void PolePieceMeasureWin::on_btnSavePoint_clicked()//先暂时换成信息导入的情况
+{
+   pendingConnectCameraB = true;//A相机连接结束后由finishCameraTask触发B相机连接
+   onbtnConnectCameraClicked();
+   on_btnConnectServer_clicked();
+   onbtnConnectPLCClicked();
+
+
+}
+void PolePieceMeasureWin::on_btnSavePoint_clickedS()//先暂时换成信息导入的情况
 {
    
     //使用堆分配对话框和 UI，避免栈对象生命周期问题
@@ -1796,26 +1829,26 @@ void PolePieceMeasureWin::onPlcSignalsUpdated()
     m_plcSignals = sig;
 
 
- //   if (qAbs(sig.cam1Trigger - 10.0f) < 1e-6)
- //   {
- //       //开始采集信号
- //       if (!m_startSignalHandled_A)
- //       {      // 第一次收到
- //           m_startSignalHandled_A = true;  // 标记已处理
- //           m_endSignalHandled_A = false;
-	//		RecordData(QStringLiteral("相机1开始采集信号触发"));
- //       }
- //   }
- //   else if (qAbs(sig.cam2Trigger - 10.0f) < 1e-6)
- //   {
- //       //结束采集信号
- //       if (!m_startSignalHandled_B)
- //       {      // 第一次收到
- //           m_endSignalHandled_B = false;  // 标记已处理
- //           m_startSignalHandled_B = true;
-	//		RecordData(QStringLiteral("相机2开始采集信号触发"));
- //       }
- //   }
+    if (qAbs(sig.cam1Done - 10.0f) < 1e-6)
+    {
+        //开始采集信号
+        if (!m_startSignalHandled_A)
+        {      // 第一次收到
+            m_startSignalHandled_A = true;  // 标记已处理
+            m_endSignalHandled_A = false;
+			RecordData(QStringLiteral("相机1开始采集信号触发"));
+        }
+    }
+     if (qAbs(sig.cam2Done - 10.0f) < 1e-6)
+    {
+        //结束采集信号
+        if (!m_startSignalHandled_B)
+        {      // 第一次收到
+            m_endSignalHandled_B = false;  // 标记已处理
+            m_startSignalHandled_B = true;
+			RecordData(QStringLiteral("相机2开始采集信号触发"));
+        }
+    }
  //   else if(qAbs(sig.cam1Done - 10.0f) < 1e-6)
  //   {
  //       if(!m_endSignalHandled_A)
@@ -1877,6 +1910,8 @@ void PolePieceMeasureWin::onPlcSignalsUpdated()
     //   11 -> 点检
     //   20 -> 只采图，不做数据判定
     // 3D 出现 NG 时可用 sig.cacheEncoder1 / sig.cacheEncoder2 取缓存位实时编码值
+    bool  TD1 = false;
+    bool TD2 = false;
     if (cam1TriggerChanged && qAbs(lastCam1Trigger - 10.0f) < 1e-6)
     {
         //记录一下缓存距离
@@ -1884,23 +1919,38 @@ void PolePieceMeasureWin::onPlcSignalsUpdated()
 
         _callOneTimes->class_A_B.Result_A.Number_CameraCaptures++;//相机采集次数
         _callOneTimes->class_A_B.State_A = CallOneTimes::SYS_GRAB_SEND;//相机A发送系统状态
-        //send2DVisionCommand(QStringLiteral("3D1,POSITION,%1\r\n").arg(_callOneTimes->class_A_B.Result_A.Number_CameraCaptures));
-        RecordData(QStringLiteral("相机1开始采集信号触发"));
-        plc->setCamera1Command(10.0f, 0.0f);
-		on_btnStartCollectPoint_clicked();
+        plc->setCamera1Command(10.0f, 0.0f);//开始检测：D2314写10，D2316先清0
+        send2DVisionCommand(QStringLiteral("3D1,POSITION,%1end").arg(_callOneTimes->class_A_B.Result_A.Number_CameraCaptures));
+        RecordData(QStringLiteral("A发送给HMI:")+QStringLiteral("3D1,POSITION,%1end").arg(_callOneTimes->class_A_B.Result_A.Number_CameraCaptures));
+       // on_btnStartCollectPoint_A_clicked(); 
+        onbtnStartCollectPointClicked();
+       
+         TD1 = true;
     }
-	QThread::msleep(10); // 延时 10ms，避免两相机同时触发导致冲突
+	//QThread::msleep(10); // 延时 10ms，避免两相机同时触发导致冲突
     if (cam2TriggerChanged && qAbs(lastCam2Trigger - 10.0f) < 1e-6)
     {
         _callOneTimes->class_A_B.Result_B.Number_CameraHuanCunDis = m_plcSignals.cacheEncoder2; //记录一下缓存距离
         _callOneTimes->class_A_B.Result_B.Number_CameraCaptures++;//相机采集次数
 		_callOneTimes->class_A_B.State_B = CallOneTimes::SYS_GRAB_SEND;//相机B发送系统状态
-        //send2DVisionCommand(QStringLiteral("3D2,POSITION,%1\r\n").arg(_callOneTimes->class_A_B.Result_B.Number_CameraCaptures)); 
-        RecordData(QStringLiteral("相机2开始采集信号触发"));
-        plc->setCamera2Command(10.0f, 0.0f);
+        plc->setCamera2Command(10.0f, 0.0f);//开始检测：D2318写10，D2320先清0
+        send2DVisionCommand(QStringLiteral("3D2,POSITION,%1end").arg(_callOneTimes->class_A_B.Result_B.Number_CameraCaptures)); 
+        RecordData(QStringLiteral("B发送给HMI:") + QStringLiteral("3D2,POSITION,%1end").arg(_callOneTimes->class_A_B.Result_B.Number_CameraCaptures));
         //记录一下缓存距离
-		on_btnStartCollectPoint_B_clicked();
+        //on_btnStartCollectPoint_B_clicked();
+        onbtnStartCollectPointClicked_B();
+        TD2 = true;
+       // RecordData(QStringLiteral("相机2开始采集信号触发")); 
+
+         
     }
+   /* if (TD1)
+    {
+        plc->setCamera1Command(10.0f, 0.0f);
+    }
+    if(TD2)
+        plc->setCamera2Command(10.0f, 0.0f);*/
+
 }
 
 // 相机结果回写 PLC（相机1：D2314/D2316，相机2：D2318/D2320）
