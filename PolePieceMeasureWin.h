@@ -15,6 +15,7 @@
 #include <QSettings>
 #include <algorithm>
 #include <numeric>
+#include <atomic>
 #include <QtCharts/qsplineseries.h>
 #include <QtSerialPort/qserialport.h>
 #include <QTcpSocket>
@@ -86,6 +87,7 @@ class PolePieceMeasureWin : public QMainWindow
 public:
     PolePieceMeasureWin(QWidget *parent = nullptr);
     ~PolePieceMeasureWin();
+
     bool m_startSignalHandled_A = false;  // 标志位，初始未处理
     bool m_endSignalHandled_A = false;  // 结束信号已处理
     bool m_startSignalHandled_B = false;  // 标志位，初始未处理
@@ -116,6 +118,8 @@ public:
     QVector<QPointF> lastWindow(const QVector<QPointF>& v) const;
     void Zhuanmenyonglaiceshi();
     void closeEvent(QCloseEvent* event);
+    void PrepareForShutdown();//关闭前停止线程并断开信号，避免窗口销毁后仍回调界面
+    std::atomic_bool m_isClosing{ false };//程序正在关闭（日志等界面操作用它提前返回）
     void  exportToCSV();//将表格数据导出为CSV文件
 
     void  InitScanTab();
@@ -222,6 +226,8 @@ public:
     }InfoResult;
     pcl::PointCloud<pcl::PointXYZ>::Ptr slidingAverageZ(
         const pcl::PointCloud<pcl::PointXYZ>::Ptr& cloud, int half_w);
+    pcl::PointCloud<pcl::PointXYZ>::Ptr medianFilterZ(
+        const pcl::PointCloud<pcl::PointXYZ>::Ptr& cloud, int half_w);
       int  Single_Recognition(pcl::PointCloud<pcl::PointXYZ>::Ptr cloud);
       void  Multify_Recognition(std::vector<pcl::PointCloud<pcl::PointXYZ>::Ptr> cloud);
       int  InfoResult_Calculate();
@@ -230,7 +236,8 @@ public:
           pcl::PointCloud<pcl::PointXYZ>::Ptr show_source_cloud = nullptr,
           pcl::PointCloud<pcl::PointXYZRGB>::Ptr show_up_Points_left = nullptr,
           pcl::PointCloud<pcl::PointXYZRGB>::Ptr show_up_Points_right = nullptr,
-             pcl::PointCloud<pcl::PointXYZRGB>::Ptr show_down_Points=nullptr);
+             pcl::PointCloud<pcl::PointXYZRGB>::Ptr show_down_Points=nullptr,
+          bool frontView = false);
       void  updateTable();//更新表格显示
       void  new_A_updateTable();//更新表格显示
       bool  Reco_Protection(pcl::PointXYZRGB pt_left, pcl::PointXYZRGB pt_right, pcl::PointXYZRGB pt_down);
@@ -331,6 +338,7 @@ private:
        std::vector<pcl::PointCloud<pcl::PointXYZ>::Ptr> _separateCloud;
        //直线拟合近似主方向 RANSC方法
        pcl::PointCloud<pcl::PointXYZ>::Ptr nihe_Roate(pcl::PointCloud<pcl::PointXYZ>::Ptr inputCloud);
+       double calTransform(double length, double angle);
        pcl::PointCloud<pcl::PointXYZ>::Ptr roi_cloud;// (new pcl::PointCloud<pcl::PointXYZ>);
        pcl::PointCloud<pcl::PointXYZ>::Ptr roi_cloud_Roi;// (new pcl::PointCloud<pcl::PointXYZ>);
        pcl::PointCloud<pcl::PointXYZ>::Ptr roi_cloud_Roi_B;// (new pcl::PointCloud<pcl::PointXYZ>);
@@ -369,6 +377,7 @@ private Q_SLOTS:
      void startSocketReconnect();//启动自动重连
  private Q_SLOTS:
      void onSocketReadyRead();//接收socket服务器消息
+     void onSocketConnected();//socket连接服务器成功
      void onSocketDisconnected();//socket与服务器断开连接
      void onSocketError(QAbstractSocket::SocketError error);//socket错误
      void onSocketReconnectTimeout();//socket自动重连
@@ -413,11 +422,11 @@ private Q_SLOTS:
       void on_btnShort_A_Picture_clicked();
 #pragma endregion
 private:
-    void startCameraTask(bool isCameraA, bool isConnect);//在子线程中连接/断开相机
-    void finishCameraTask(bool isCameraA, bool isConnect, bool success, const QString& errorMessage);//回到UI线程更新状态
+    void startCameraTask(bool isCameraA, bool isConnect, bool showErrorDialog = true);//在子线程中连接/断开相机
+    void finishCameraTask(bool isCameraA, bool isConnect, bool success, const QString& errorMessage, bool showErrorDialog = true);//回到UI线程更新状态
+    bool ensureCameraConnected(bool isCameraA);//未连接时自动连接相机（失败不弹窗）
     bool cameraTaskRunningA = false;
     bool cameraTaskRunningB = false;
-    bool pendingConnectCameraB = false;//A相机连接完成后再连接B相机
     QVector<QThread*> cameraTaskThreads;
 
     Ui::PolePieceMeasureWinClass *ui;
@@ -510,6 +519,7 @@ private:
      void iniSettingParam();//加载设置参数
      void initIniSettingParam();//加载设置参数
      void destroySettingParam();//保存设置参数
+	 void paramCommunicate();//通信参数设置
 #pragma endregion
 
      //B面检测头函数和全局变量
@@ -636,7 +646,8 @@ private Q_SLOTS:
              pcl::PointCloud<pcl::PointXYZ>::Ptr show_source_cloud = nullptr,
              pcl::PointCloud<pcl::PointXYZRGB>::Ptr show_up_Points_left = nullptr,
              pcl::PointCloud<pcl::PointXYZRGB>::Ptr show_up_Points_right = nullptr,
-             pcl::PointCloud<pcl::PointXYZRGB>::Ptr show_down_Points = nullptr);
+             pcl::PointCloud<pcl::PointXYZRGB>::Ptr show_down_Points = nullptr,
+             bool frontView = false);
          void new_B_updateTable();//更新表格显示
          void Result_B_Show();//结果显示
          void Show_CurrentAB_Table_Show_B();
@@ -646,23 +657,95 @@ private Q_SLOTS:
 /*取图前发送POSITION*/
 #pragma region 点检功能执行
      public:
-         pcl::PointCloud<pcl::PointXYZ>::Ptr m_Spot_Check_Cloud_A = nullptr;//点检点云
-         pcl::PointCloud<pcl::PointXYZ>::Ptr m_Spot_Check_Cloud_B = nullptr;//点检点云B
-         pcl::PointCloud<pcl::PointXYZRGB>::Ptr m_Spot_Check_Shoulder_Point_A = nullptr;//点检识别肩点点云
-         //点检最低点   先将点云排序然后取最低的前十位索引的点Z值求平均 得到最低Z值   
-         //点检高点     先以最低点的索引为基准，向前取二十点和向后取二十点，求
-         //点检块 宽度：50、80、120微米  深度：30、40、50微米
-         //需要将点检的点云取出来，
+		 bool dianjian_A = false;//点检A
+		 bool dianjian_B = false;//点检B
+
+          pcl::PointCloud<pcl::PointXYZ>::Ptr m_Spot_Check_Cloud_A = nullptr;//点检点云
+          pcl::PointCloud<pcl::PointXYZ>::Ptr m_Spot_Check_Cloud_B = nullptr;//点检点云B
+          pcl::PointCloud<pcl::PointXYZRGB>::Ptr m_Spot_Check_Shoulder_Point_A = nullptr;//点检识别肩点点云
+          //点检最低点   先将点云排序然后取最低的前十位索引的点Z值求平均 得到最低Z值   
+          //点检高点     先以最低点的索引为基准，向前取二十点和向后取二十点，求
+          //点检块 宽度：50、80、120微米  深度：30、40、50微米
+          //需要将点检的点云取出来，
 		 pcl::PointCloud<pcl::PointXYZ>::Ptr Seperate_Spot_Check_Cloud_A( pcl::PointCloud<pcl::PointXYZ>::Ptr sr_cloud,int index);//点检分离后的点云
-         pcl::PointCloud<pcl::PointXYZ>::Ptr  mergeRange(const std::vector<pcl::PointCloud<pcl::PointXYZ>::Ptr>& sep_cloud,
-             int min_index, int max_index);
+          pcl::PointCloud<pcl::PointXYZ>::Ptr  mergeRange(const std::vector<pcl::PointCloud<pcl::PointXYZ>::Ptr>& sep_cloud,
+              int min_index, int max_index);
+
+          //点检单个槽的计算结果：宽度/深度字段与普通检测的Calucate_Width_Depth一致
+          struct SpotCheck_SlotResult
+          {
+              bool valid = false;
+              bool ok = false;
+              QString recipeName;
+              std::vector<double> m_width;
+              std::vector<double> m_depth;
+              double m_max_width = 0.0;
+              double m_min_width = 0.0;
+              double m_mean_width = 0.0;
+              double m_max_depth = 0.0;
+              double m_min_depth = 0.0;
+              double m_mean_depth = 0.0;
+              double minWidthLimit = 0.0;
+              double maxWidthLimit = 0.0;
+              double minDepthLimit = 0.0;
+              double maxDepthLimit = 0.0;
+              double cloudShowDis = 0.003;
+              int singlePointsPicture = 0;
+              std::vector<int> frameIds;
+              std::vector<int> displayFrameIds;
+              std::vector<PolePieceMeasureWin::ThreePoint> threePoints;
+              std::vector<pcl::PointCloud<pcl::PointXYZ>::Ptr> frameClouds;
+              pcl::PointCloud<pcl::PointXYZ>::Ptr slotCloud;
+              pcl::PointCloud<pcl::PointXYZRGB>::Ptr shoulderLeft;
+              pcl::PointCloud<pcl::PointXYZRGB>::Ptr shoulderRight;
+              pcl::PointCloud<pcl::PointXYZRGB>::Ptr shoulderDown;
+          };
+          std::vector<SpotCheck_SlotResult> m_SpotCheck_Result_A;//点检A三个槽的结果
+          std::vector<SpotCheck_SlotResult> m_SpotCheck_Result_B;//点检B三个槽的结果
+          //点检：ROI后按x方向三等份
+          std::vector<pcl::PointCloud<pcl::PointXYZ>::Ptr> SpotCheck_DivideThree(pcl::PointCloud<pcl::PointXYZ>::Ptr roiCloud);
+          //点检：计算单个槽的肩点、宽度和深度
+          bool SpotCheck_ComputeSlot_A(pcl::PointCloud<pcl::PointXYZ>::Ptr slotCloud, int slotIndex, SpotCheck_SlotResult& slotResult);
+          bool SpotCheck_ComputeSlot_B(pcl::PointCloud<pcl::PointXYZ>::Ptr slotCloud, int slotIndex, SpotCheck_SlotResult& slotResult);
+          //点检：裁剪ROI->三等份->分帧->按配方顺序计算
+          void SpotCheck_Recongize_A();
+          void SpotCheck_Recongize_B();
+          //点检：显示指定槽的肩点点云和结果
+          void SpotCheck_Show_A(int slotIndex);
+          void SpotCheck_Show_B(int slotIndex);
+          void SpotCheck_ShowSelected(int slotIndex);
+          //点检：点击结果表格时显示选中行的单帧点云和肩点
+          void SpotCheck_ShowFrame_A(int slotIndex, int dataIndex);
+          void SpotCheck_ShowFrame_B(int slotIndex, int dataIndex);
+          void SpotCheck_ShowFrames_A(int slotIndex, const std::vector<int>& dataIndices);
+          void SpotCheck_ShowFrames_B(int slotIndex, const std::vector<int>& dataIndices);
+          void SpotCheck_ShowFrame2D_A(int slotIndex, int dataIndex);
+          void SpotCheck_ShowFrame2D_B(int slotIndex, int dataIndex);
+          void SpotCheck_UpdateMultiSummary_A(const SpotCheck_SlotResult& slotResult, const std::vector<int>& dataIndices);
+          void SpotCheck_UpdateMultiSummary_B(const SpotCheck_SlotResult& slotResult, const std::vector<int>& dataIndices);
+          void SpotCheck_TableSelectionChanged_A();
+          void SpotCheck_TableSelectionChanged_B();
+          int m_SpotCheck_CurrentSlot_A = -1;
+          int m_SpotCheck_CurrentSlot_B = -1;
+          bool m_SpotCheck_TableActive_A = false;
+          bool m_SpotCheck_TableActive_B = false;
+          void SpotCheck_UpdateResultTable_A(const SpotCheck_SlotResult& slotResult);
+          void SpotCheck_UpdateResultTable_B(const SpotCheck_SlotResult& slotResult);
+          void SpotCheck_UpdateSummary_A(const SpotCheck_SlotResult& slotResult);
+          void SpotCheck_UpdateSummary_B(const SpotCheck_SlotResult& slotResult);
+          void SpotCheck_UpdateFrameSummary_A(const SpotCheck_SlotResult& slotResult, int dataIndex);
+          void SpotCheck_UpdateFrameSummary_B(const SpotCheck_SlotResult& slotResult, int dataIndex);
+          //点检：A/B面三个槽的结果汇总到“点检结果显示”表格
+          void SpotCheck_UpdateOverviewTable();
 private Q_SLOTS:
-          void on_btnCheck_Spot_A_clicked();		  
-          void on_btnCheck_Spot_B_clicked();		  
-          void on_btnCheck_Spot_Recongize_A_clicked();
-          void on_btnCheck_Spot_Recongize_B_clicked();
-           pcl::PointCloud<pcl::PointXYZ>::Ptr slash_line_deal_A(pcl::PointCloud<pcl::PointXYZ>::Ptr src_cloud , double roi_Percent,double center_Percent);//划线
-          pcl::PointCloud<pcl::PointXYZ>::Ptr slash_line_deal_B(pcl::PointCloud<pcl::PointXYZ>::Ptr src_cloud , double roi_Percent,double center_Percent);//划线
+           void on_btnCheck_Spot_A_clicked();		  
+           void on_btnCheck_Spot_B_clicked();		  
+           void on_btnCheck_Spot_Recongize_A_clicked();
+           void on_btnCheck_Spot_Recongize_B_clicked();
+           void on_comboBoxSpotCheckShow_currentIndexChanged(int index);
+           void updateLineSpacePercent();
+            pcl::PointCloud<pcl::PointXYZ>::Ptr slash_line_deal_A(pcl::PointCloud<pcl::PointXYZ>::Ptr src_cloud , double roi_Percent,double center_Percent);//划线
+           pcl::PointCloud<pcl::PointXYZ>::Ptr slash_line_deal_B(pcl::PointCloud<pcl::PointXYZ>::Ptr src_cloud , double roi_Percent,double center_Percent);//划线
 
 #pragma endregion
 #pragma region   work 线程
@@ -681,6 +764,8 @@ private Q_SLOTS:
          void refreshRecipeCombo();
          // 根据文件名导入配方Json，显示到UI
          bool loadRecipeByName(const QString& recipeName);
+         // 把当前执行的配方Json文件复制到指定结果目录
+         QString saveCurrentRecipeToDir(const QString& targetDir);
 		 private Q_SLOTS:
 			 void on_btnOutPutDirectory_Json_clicked();//选择配方路径
 			 void on_btnAddRecipe_clicked();//新增配方

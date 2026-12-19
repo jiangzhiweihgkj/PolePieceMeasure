@@ -7,7 +7,7 @@
     <x>0</x>
     <y>0</y>
     <width>1900</width>
-    <height>1000</height>
+    <height>1152</height>
    </rect>
   </property>
   <property name="minimumSize">
@@ -30,7 +30,7 @@
 color: rgb(255, 255, 255);</string>
   </property>
   <widget class="QWidget" name="centralWidget">
-   <layout class="QGridLayout" name="gridLayout_17">
+   <layout class="QGridLayout" name="gridLayout_21">
     <item row="0" column="0">
      <widget class="QPushButton" name="btnCameraA">
       <property name="minimumSize">
@@ -1847,29 +1847,23 @@ color: rgb(135, 163, 255);</string>
        <attribute name="title">
         <string>数据统计</string>
        </attribute>
-       <widget class="QTableWidget" name="tableAB_Show_Data">
-        <property name="geometry">
-         <rect>
-          <x>9</x>
-          <y>9</y>
-          <width>943</width>
-          <height>113</height>
-         </rect>
-        </property>
-        <property name="minimumSize">
-         <size>
-          <width>471</width>
-          <height>0</height>
-         </size>
-        </property>
-        <property name="maximumSize">
-         <size>
-          <width>16777215</width>
-          <height>147</height>
-         </size>
-        </property>
-        <property name="styleSheet">
-         <string notr="true">QTableWidget {
+       <layout class="QGridLayout" name="gridLayout_22">
+        <item row="0" column="0">
+         <widget class="QTableWidget" name="tableAB_Show_Data">
+          <property name="minimumSize">
+           <size>
+            <width>471</width>
+            <height>0</height>
+           </size>
+          </property>
+          <property name="maximumSize">
+           <size>
+            <width>16777215</width>
+            <height>147</height>
+           </size>
+          </property>
+          <property name="styleSheet">
+           <string notr="true">QTableWidget {
     background-color: #2a2a2a;
     color: white;
     gridline-color: #3a3a3a;
@@ -1950,92 +1944,104 @@ QScrollBar::sub-line {
     background-color: transparent;
     border: none;
 }</string>
-        </property>
-        <row>
-         <property name="text">
-          <string>A面</string>
-         </property>
-        </row>
-        <row>
-         <property name="text">
-          <string>B面</string>
-         </property>
-        </row>
-        <column>
-         <property name="text">
-          <string>OK</string>
-         </property>
-         <property name="foreground">
-          <brush brushstyle="NoBrush">
-           <color alpha="255">
-            <red>0</red>
-            <green>0</green>
-            <blue>0</blue>
-           </color>
-          </brush>
-         </property>
-        </column>
-        <column>
-         <property name="text">
-          <string>NG</string>
-         </property>
-        </column>
-        <column>
-         <property name="text">
-          <string>总数</string>
-         </property>
-        </column>
-        <column>
-         <property name="text">
-          <string>良率(%)</string>
-         </property>
-        </column>
-        <column>
-         <property name="text">
-          <string>槽深NG</string>
-         </property>
-        </column>
-        <column>
-         <property name="text">
-          <string>槽宽NG</string>
-         </property>
-        </column>
-        <column>
-         <property name="text">
-          <string>槽深值(um)</string>
-         </property>
-        </column>
-        <column>
-         <property name="text">
-          <string>深规格(um)</string>
-         </property>
-        </column>
-        <column>
-         <property name="text">
-          <string>槽宽值(um)</string>
-         </property>
-        </column>
-        <column>
-         <property name="text">
-          <string>宽规格(um)</string>
-         </property>
-        </column>
+          </property>
+          <row>
+           <property name="text">
+            <string>A面</string>
+           </property>
+          </row>
+          <row>
+           <property name="text">
+            <string>B面</string>
+           </property>
+          </row>
+          <column>
+           <property name="text">
+            <string>OK</string>
+           </property>
+           <property name="foreground">
+            <brush brushstyle="NoBrush">
+             <color alpha="255">
+              <red>0</red>
+              <green>0</green>
+              <blue>0</blue>
+             </color>
+            </brush>
+           </property>
+          </column>
+          <column>
+           <property name="text">
+            <string>NG</string>
+           </property>
+          </column>
+          <column>
+           <property name="text">
+            <string>总数</string>
+           </property>
+          </column>
+          <column>
+           <property name="text">
+            <string>良率(%)</string>
+           </property>
+          </column>
+          <column>
+           <property name="text">
+            <string>槽深NG</string>
+           </property>
+          </column>
+          <column>
+           <property name="text">
+            <string>槽宽NG</string>
+           </property>
+          </column>
+          <column>
+           <property name="text">
+            <string>槽深值(um)</string>
+           </property>
+          </column>
+          <column>
+           <property name="text">
+            <string>深规格(um)</string>
+           </property>
+          </column>
+          <column>
+           <property name="text">
+            <string>槽宽值(um)</string>
+           </property>
+          </column>
+          <column>
+           <property name="text">
+            <string>宽规格(um)</string>
+           </property>
+          </column>
+          <item row="0" column="0">
+           <property name="text">
+            <string/>
+           </property>
+          </item>
+          <item row="0" column="9">
+           <property name="text">
+            <string/>
+           </property>
+          </item>
+          <item row="1" column="9">
+           <property name="text">
+            <string/>
+           </property>
+          </item>
+         </widget>
+        </item>
+       </layout>
+      </widget>
+      <widget class="QWidget" name="tab_10">
+       <attribute name="title">
+        <string>点检结果显示</string>
+       </attribute>
+       <layout class="QGridLayout" name="gridLayout_17">
         <item row="0" column="0">
-         <property name="text">
-          <string/>
-         </property>
+         <widget class="QTableWidget" name="tableWidgetSpotCheck"/>
         </item>
-        <item row="0" column="9">
-         <property name="text">
-          <string/>
-         </property>
-        </item>
-        <item row="1" column="9">
-         <property name="text">
-          <string/>
-         </property>
-        </item>
-       </widget>
+       </layout>
       </widget>
       <widget class="QWidget" name="tab_2">
        <attribute name="title">

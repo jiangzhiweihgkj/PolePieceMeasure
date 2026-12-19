@@ -188,14 +188,20 @@ void CallOneTimes_B::run()
 			break;
 		case CallOneTimes_B::SYS_CAMERA_START_COLLECT:
 		{
-			if ((status = GoSystem_SetDataHandler(system, onData_B, &contextPointer)) != kOK)
+			if (sensor == kNULL)
+			{
+				emit onsendStatus(QStringLiteral("B相机未连接"));
+				ThreadStatus = CallOneTimes_B::SYS_NOWORK;
+				break;
+			}
+			if ((status = GoSensor_SetDataHandler(sensor, onData_B, &contextPointer)) != kOK)
 			{
 				emit onsendStatus(QStringLiteral("注册图像回调失败"));
 				ThreadStatus = CallOneTimes_B::SYS_NOWORK;
 				break;
 			}
 			// start Gocator sensor
-			if ((status = GoSystem_Start(system)) != kOK)
+			if ((status = GoSensor_Start(sensor)) != kOK)
 			{
  				emit onsendStatus(QStringLiteral("B相机开始采集失败"));
 				ThreadStatus = CallOneTimes_B::SYS_NOWORK;
@@ -210,7 +216,13 @@ void CallOneTimes_B::run()
 			break;
 		case CallOneTimes_B::SYS_CAMERA_STOP_COLLECT:
 		{
- 			if ((status = GoSystem_Stop(system)) != kOK)
+			if (sensor == kNULL)
+			{
+				emit onsendStatus(QStringLiteral("B相机未连接"));
+				ThreadStatus = CallOneTimes_B::SYS_NOWORK;
+				break;
+			}
+ 			if ((status = GoSensor_Stop(sensor)) != kOK)
 			{
  				emit onsendStatus(QStringLiteral("B相机停止采集失败"));
 				ThreadStatus = CallOneTimes_B::SYS_NOWORK;

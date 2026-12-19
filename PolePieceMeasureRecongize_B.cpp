@@ -1,7 +1,10 @@
 ﻿#include "PolePieceMeasureWin.h"
 PolePieceMeasureWin::ThreePoint PolePieceMeasureWin::YIJie_B(pcl::PointCloud<pcl::PointXYZ>::Ptr  yijieCloud, int pinghuaxishu)//单独处理三节分成一节的情况
 {
-	pcl::PointCloud<pcl::PointXYZ>::Ptr pinghua_cloud_B = slidingAverageZ(yijieCloud, pinghuaxishu);
+	double median_xishu = ParamUi->editMediaFilters->text().toDouble();
+	auto median_B = medianFilterZ(yijieCloud, median_xishu);
+	pcl::PointCloud<pcl::PointXYZ>::Ptr pinghua_cloud_B = slidingAverageZ(median_B, pinghuaxishu);
+	//pcl::PointCloud<pcl::PointXYZ>::Ptr pinghua_cloud_B = slidingAverageZ(yijieCloud, pinghuaxishu);
 	pcl::PointCloud<pcl::PointXYZ>::Ptr nihe_cloud_B(new pcl::PointCloud<pcl::PointXYZ>);
 	pinghua_cloud_B->width = yijieCloud->size();
 	pinghua_cloud_B->height = 1;
@@ -37,7 +40,7 @@ PolePieceMeasureWin::ThreePoint PolePieceMeasureWin::YIJie_B(pcl::PointCloud<pcl
 	if ((nihe_cloud_B->points[0].z - nihe_cloud_B->points[down_idx].z) < didianThreshold)//-0.008
 	{
 		down_point = yijieCloud->points[down_idx];
-		down_point.z = 0;
+		down_point.z = -999;
 		sandian_suoyin_B.down_index.push_back(down_idx);
 		single_threePoint_B.downShoulder = down_point;
 	}
@@ -223,7 +226,7 @@ PolePieceMeasureWin::ThreePoint  PolePieceMeasureWin::singleRecongize_B(std::vec
 	{
 		PolePieceMeasureWin::ThreePoint single_threePoint_B;
 		single_threePoint_B = YIJie_B(threeJieCloud[i], pinghuaxishu);
-		if (single_threePoint_B.downShoulder.z != 0)
+		if (single_threePoint_B.downShoulder.z != -999)
 		{
 			vectorThreePoints_B = single_threePoint_B;
 			//屏蔽掉  后面会算一遍   粗定位先不算了
@@ -617,7 +620,7 @@ void PolePieceMeasureWin::on_btnTestShow_clicked()//识别
 	// 与A保持一致：按"起始帧 + 执行帧数"取帧，否则不勾选ROI时B窗口会显示几乎整片原始点云
 	source_cloud_B = mergeRange(sepToSingleCloud_B, startfram_B, startfram_B + ParamUi->editCheckThreshold->text().toInt() - 1);
 	source_separate_clouds_B = separateCloud(source_cloud_B);
-	for (int i = 0; i < 5; i++)
+	for (int i = 0; i < 10; i++)
 	{
 		RightMostIndex_B = false;
 		LeftMostIndex_B = false;
@@ -625,23 +628,30 @@ void PolePieceMeasureWin::on_btnTestShow_clicked()//识别
 		//roi_cloud_B = roiAcquire(source_cloud_B, roiPercent_B, centerPercent_B);//划定一个ROI范围
 		roi_cloud_B = slash_line_deal_A(source_cloud_B, roiPercent_B, centerPercent_B);//划定一个ROI范围
 		roi_cloud_Roi_B = roi_cloud_B;
+		if (!roi_cloud_B || roi_cloud_B->empty())
+		{
+			// 划线失败（没有可用的点云帧）：清空识别数据，避免空点云继续参与识别
+			Init_Clear_B();
+			break;
+		}
 		bool result = StartRecongize_B(roi_cloud_B);//改成void类型
 		//bool RightMostIndex = false;
 		if (RightMostIndex_B)
 		{
-			centerPercent_B = centerPercent_B + 0.5;
+			centerPercent_B = centerPercent_B + 2.5;
 		}
 
 		if (LeftMostIndex_B)
 		{
-			centerPercent_B = centerPercent_B - 0.5;
+			centerPercent_B = centerPercent_B - 1.5;
 		}
 		if (!RightMostIndex_B && !LeftMostIndex_B)
 		{
 			break;
 		}
 	}
-	if (_multifyRecognize_B.empty() || ID_SELECT_B.empty() || separate_clouds_B.empty())
+	if (_multifyRecognize_B.empty() || ID_SELECT_B.empty() || separate_clouds_B.empty()
+		|| _multifyRecognize_B.size() <= InfoSuanFa.editPointStartFramNumSlade.toInt() * 2 / 3)
 	{
 		ui->Result_B->setText(QStringLiteral("NG"));
 		ui->Result_B->setStyleSheet(QStringLiteral("color: rgb(255,0,0);"));          // ��ɫ 
@@ -712,7 +722,8 @@ void PolePieceMeasureWin::updateViewer_B(
 	pcl::PointCloud<pcl::PointXYZ>::Ptr show_source_cloud ,
 	pcl::PointCloud<pcl::PointXYZRGB>::Ptr show_up_Points_left,
 	pcl::PointCloud<pcl::PointXYZRGB>::Ptr show_up_Points_right,
-	pcl::PointCloud<pcl::PointXYZRGB>::Ptr show_down_Points)
+	pcl::PointCloud<pcl::PointXYZRGB>::Ptr show_down_Points,
+	bool frontView)
 {
 	if (!viewer_B) return; // 防止空指针崩溃
 	viewer_B->removeAllPointClouds();//将窗口里面所有点云清空
@@ -730,8 +741,7 @@ void PolePieceMeasureWin::updateViewer_B(
 			viewer_B->addPointCloud<pcl::PointXYZ>(sc, "source_cloud");//给这个点云设置一个标识符"source_cloud";使用viewer->addPointCloud将点云数据添加到可视化窗口中
 		}
 	}
-
-	int ptSize = 15;
+    int ptSize = ParamUi->editEdge->text().toInt();;
 	// 使用setPointCloudRenderingProperties设置这个点云的渲染属性，具体是点的大小（PCL_VISUALIZER_POINT_SIZE）为ptSize变量指定的值
 
 	if (upl && !upl->empty())
@@ -774,24 +784,22 @@ void PolePieceMeasureWin::updateViewer_B(
 		double center_y = (min_pt.y + max_pt.y) / 2.0;
 		double center_z = (min_pt.z + max_pt.z) / 2.0;
 
-		bool specifiedView = (show_source_cloud || show_up_Points_left || show_up_Points_right || show_down_Points);
-
-		if (specifiedView || upl->points.size() == 1)
+		if (frontView)
 		{
-			// XZ平面视角，从Y轴正方向往下看
+			// 正视图：XZ平面视角，从Y轴方向看向点云
 			double cam_x = center_x;
 			double cam_y = center_y - length * 10; // 适当提高摄像机高度
 			double cam_z = center_z;
 
 			// 设置摄像机位置，焦点，up向量
 			viewer_B->setCameraPosition(
-				cam_x, cam_y, cam_z,        // 摄像机位置在Y轴正方向
+				cam_x, cam_y, cam_z,        // 摄像机位置在Y轴方向
 				center_x, center_y, center_z, // 目标点仍是中心点
 				0.0, 0.0, 1.0);            // up向量设置为正Z方向，保证视图不旋转
 		}
 		else
 		{
-			// 默认视角：从Z轴正方向看向点云
+			// 俯视图：从Z轴正方向看向点云
 			double cam_x = center_x;
 			double cam_y = center_y;
 			double cam_z = max_pt.z + length_y * 10;
@@ -816,7 +824,13 @@ void PolePieceMeasureWin::Result_B_Show()//结果显示
 		Calucate_Width_Depth_B.m_min_width = *minmax_width.first;
 		Calucate_Width_Depth_B.m_max_width = *minmax_width.second;
 		Calucate_Width_Depth_B.m_mean_width = std::accumulate(Calucate_Width_Depth_B.m_width.begin(), Calucate_Width_Depth_B.m_width.end(), 0.0) / Calucate_Width_Depth_B.m_width.size();
- 	}
+		
+		//Calucate_Width_Depth_B.m_min_width = calTransform(Calucate_Width_Depth_B.m_min_width, InfoSuanFa.editCycleLineAngle.toDouble());
+		//Calucate_Width_Depth_B.m_max_width = calTransform(Calucate_Width_Depth_B.m_max_width, InfoSuanFa.editCycleLineAngle.toDouble());
+		//Calucate_Width_Depth_B.m_mean_width = calTransform(Calucate_Width_Depth_B.m_mean_width, InfoSuanFa.editCycleLineAngle.toDouble());
+	
+	
+	}
 	if (!Calucate_Width_Depth_B.m_depth.empty()) {
 		auto minmax_depth = std::minmax_element(Calucate_Width_Depth_B.m_depth.begin(), Calucate_Width_Depth_B.m_depth.end());
 		Calucate_Width_Depth_B.m_min_depth = *minmax_depth.first;
@@ -828,23 +842,27 @@ void PolePieceMeasureWin::Result_B_Show()//结果显示
 		o << std::fixed << std::setprecision(2) << v << "um ";
 		return QString::fromStdString(o.str());
 		};
-	QString meanWidth = ToPoint2Data(1.000 * Calucate_Width_Depth_B.m_mean_width);
-	QString maxWidth = ToPoint2Data(1.000 * Calucate_Width_Depth_B.m_max_width);
-	QString minWidth = ToPoint2Data(1.000 * Calucate_Width_Depth_B.m_min_width);
+
+	double m_mean_width = calTransform(Calucate_Width_Depth_B.m_mean_width, 0);
+	double m_max_width = calTransform(Calucate_Width_Depth_B.m_max_width,0);
+	double m_min_width = calTransform(Calucate_Width_Depth_B.m_min_width, 0);
+	QString meanWidth = ToPoint2Data(m_mean_width);
+	QString maxWidth = ToPoint2Data(m_max_width);
+	QString minWidth = ToPoint2Data(m_min_width);
 
 	QString meanDepth = ToPoint2Data(1.000 * Calucate_Width_Depth_B.m_mean_depth);
 	QString maxDepth = ToPoint2Data(1.000 * Calucate_Width_Depth_B.m_max_depth);
 	QString minDepth = ToPoint2Data(1.000 * Calucate_Width_Depth_B.m_min_depth);
-	qInfo() << ("meanWidth:" + QString::number(1.000 * Calucate_Width_Depth_B.m_mean_width, 'f', 2))
-		<< ("maxWidth:" + QString::number(1.000 * Calucate_Width_Depth_B.m_max_width, 'f', 2))
-		<< ("minWidth:" + QString::number(1.000 * Calucate_Width_Depth_B.m_min_width, 'f', 2));
+	qInfo() << ("meanWidth:" + QString::number(m_mean_width, 'f', 2))
+		<< ("maxWidth:" + QString::number(m_max_width, 'f', 2))
+		<< ("minWidth:" + QString::number(m_min_width, 'f', 2));
 
 	qInfo() << ("meanDepth:" + QString::number(1.000 * Calucate_Width_Depth_B.m_mean_depth, 'f', 2))
 		<< ("maxDepth:" + QString::number(1.000 * Calucate_Width_Depth_B.m_max_depth, 'f', 2))
 		<< ("minDepth:" + QString::number(1.000 * Calucate_Width_Depth_B.m_min_depth, 'f', 2));
 
 	_callOneTimes->class_A_B.Result_B.Measure_Depth_Result = 1.000 * Calucate_Width_Depth_B.m_mean_depth;
-	_callOneTimes->class_A_B.Result_B.Measure_Width_Result = 1.000 * Calucate_Width_Depth_B.m_mean_width;
+	_callOneTimes->class_A_B.Result_B.Measure_Width_Result = m_mean_width;
 	//    /* 第一列：宽度 */ 
 	ui->tb_Widget_B->setItem(0, 0, new QTableWidgetItem(QStringLiteral("平均宽度")));
 	ui->tb_Widget_B->setItem(1, 0, new QTableWidgetItem(QStringLiteral("最大宽度")));
@@ -866,50 +884,10 @@ void PolePieceMeasureWin::Result_B_Show()//结果显示
 		else
 			label->setStyleSheet("color: rgb(0, 234, 0);");
 		};
-	bool B_Width_R = InfoSuanFa.editDetectedWidthMin.toDouble() <= 1.000 * Calucate_Width_Depth_B.m_mean_width && 1.000 * Calucate_Width_Depth_B.m_mean_width <= InfoSuanFa.editDetectedWidthMax.toDouble();
+	bool B_Width_R = InfoSuanFa.editDetectedWidthMin.toDouble() <= m_mean_width && m_mean_width <= InfoSuanFa.editDetectedWidthMax.toDouble();
 	bool B_Depth_R = InfoSuanFa.editDetectedDepthMin.toDouble() <= 1.000 * Calucate_Width_Depth_B.m_mean_depth && 1.000 * Calucate_Width_Depth_B.m_mean_depth <= InfoSuanFa.editDetectedDepthMax.toDouble();
 	bool Fina_R = B_Width_R && B_Depth_R;
-	if (Fina_R)
-	{
-		ui->Result_B->setText(QStringLiteral("OK"));
-		ui->Result_B->setStyleSheet(QStringLiteral("color: rgb(0,255,0);"));     // 绿色
-
-		//给服务器发送OK信号 片数+缓存距离  例如：3D1,RESULT,12,12.35,OK\r\n
-		_callOneTimes->class_A_B.State_B = CallOneTimes::SYS_RESULT_FEEDBACK;
-
-		double huancunjuli_A = _callOneTimes->class_A_B.Result_A.Number_CameraHuanCunDis;
-		double huancunjuli_B = _callOneTimes->class_A_B.Result_B.Number_CameraHuanCunDis;
-		send2DVisionCommand(QStringLiteral("3D2,RESULT,%1,%2,%3,OKend").arg(_callOneTimes->class_A_B.Result_B.Number_CameraCaptures).arg(huancunjuli_A).arg(huancunjuli_B));
- 		plc->setCamera2Result(10.0f); 
-
-		QString path = CreateOkNgTimeDir(ParamUi->editOutPath_Result->text(), true) + "/OK.ply";
-		int result = pcl::io::savePLYFileBinary(path.toStdString(), *source_cloud_B);
-		if (result != 0)
-		{
-			RecordData(QStringLiteral("OK点云保存失败"), 2);
-		}
-	}
-	else
-	{
-		ui->Result_B->setText(QStringLiteral("NG"));
-		ui->Result_B->setStyleSheet(QStringLiteral("color: rgb(255,0,0);"));          // 红色 
-		//给服务器发送OK信号 片数+缓存距离  例如：3D1,RESULT,12,12.35,OK\r\n
-		_callOneTimes->class_A_B.State_B = CallOneTimes::SYS_RESULT_FEEDBACK; 
-		double huancunjuli_A = _callOneTimes->class_A_B.Result_A.Number_CameraHuanCunDis;
-		double huancunjuli_B = _callOneTimes->class_A_B.Result_B.Number_CameraHuanCunDis;
-		send2DVisionCommand(QStringLiteral("3D2,RESULT,%1,%2,%3,NGend").arg(_callOneTimes->class_A_B.Result_B.Number_CameraCaptures).arg(huancunjuli_A).arg(huancunjuli_B));
-
-			plc->setCamera2Result(11.0f); 
-		//plc->writeValue(Communication::AreaDM, 2320, 11.0f); //写入寄存器D2316=10.0f，启动相机2采集
-
-		QString path = CreateOkNgTimeDir(ParamUi->editOutPath_Result->text(), false) + "/NG.ply"; 
-		int result = pcl::io::savePLYFileBinary(path.toStdString(), *source_cloud_B);
-		if (result != 0)
-		{
-			RecordData(QStringLiteral("NG点云保存失败"), 2);
-		}
-	}
-
+	
 	if (_multifyRecognize_B.empty() || ID_SELECT_B.empty()
 		|| ID_SELECT_B[idx_max] < 0
 		|| ID_SELECT_B[idx_max] >= static_cast<int>(separate_clouds_B.size())
@@ -942,6 +920,107 @@ void PolePieceMeasureWin::Result_B_Show()//结果显示
 	ui->Single_B_PointShow->addCustomPoints(customPts_B, Qt::green, 5);
 	ui->Single_B_PointShow->addCustomPoints(customPts_bottom_B, Qt::red, 5);
 	ui->Single_B_PointShow->setPointCloud(slice);
+
+
+
+
+	if (!B_Width_R && B_Depth_R)
+	{
+		ui->Result_B->setText(QStringLiteral("NG"));
+		ui->Result_B->setStyleSheet(QStringLiteral("color: rgb(255,0,0);"));          // 红色 
+		//给服务器发送OK信号 片数+缓存距离  例如：3D1,RESULT,12,12.35,OK\r\n
+		_callOneTimes->class_A_B.State_B = CallOneTimes::SYS_RESULT_FEEDBACK;
+		double huancunjuli_A = _callOneTimes->class_A_B.Result_A.Number_CameraHuanCunDis;
+		double huancunjuli_B = _callOneTimes->class_A_B.Result_B.Number_CameraHuanCunDis;
+		send2DVisionCommand(QStringLiteral("3D2,RESULT,%1,%2,%3,NGend").arg(_callOneTimes->class_A_B.Result_B.Number_CameraCaptures).arg(huancunjuli_A).arg(huancunjuli_B));
+
+		plc->setCamera2Result(13.0f);
+
+		const QString saveDir = CreateOkNgTimeDir(ParamUi->editOutPath_Result->text(), false);
+		QString path = saveDir + "/W_NG.ply";
+		int result = pcl::io::savePLYFileBinary(path.toStdString(), *source_cloud_B);
+		if (result != 0)
+		{
+			RecordData(QStringLiteral("NG点云保存失败"), 2);
+		}
+		saveCurrentRecipeToDir(saveDir);//把当前算法执行的配方文件一起保存到结果目录
+
+	}
+	else if (!B_Depth_R && B_Width_R)
+	{
+		ui->Result_B->setText(QStringLiteral("NG"));
+		ui->Result_B->setStyleSheet(QStringLiteral("color: rgb(255,0,0);"));          // 红色 
+		//给服务器发送OK信号 片数+缓存距离  例如：3D1,RESULT,12,12.35,OK\r\n
+		_callOneTimes->class_A_B.State_B = CallOneTimes::SYS_RESULT_FEEDBACK;
+		double huancunjuli_A = _callOneTimes->class_A_B.Result_A.Number_CameraHuanCunDis;
+		double huancunjuli_B = _callOneTimes->class_A_B.Result_B.Number_CameraHuanCunDis;
+		send2DVisionCommand(QStringLiteral("3D2,RESULT,%1,%2,%3,NGend").arg(_callOneTimes->class_A_B.Result_B.Number_CameraCaptures).arg(huancunjuli_A).arg(huancunjuli_B));
+
+		plc->setCamera2Result(12.0f);
+
+		//QString path = CreateOkNgTimeDir(ParamUi->editOutPath_Result->text(), false) + "/D_NG.ply";
+
+		const QString saveDir = CreateOkNgTimeDir(ParamUi->editOutPath_Result->text(), false);
+		QString path = saveDir + "/D_NG.ply";
+		int result = pcl::io::savePLYFileBinary(path.toStdString(), *source_cloud_B);
+		if (result != 0)
+		{
+			RecordData(QStringLiteral("NG点云保存失败"), 2);
+		}
+		saveCurrentRecipeToDir(saveDir);//把当前算法执行的配方文件一起保存到结果目录
+
+ 	}
+	else if (Fina_R)
+	{
+		ui->Result_B->setText(QStringLiteral("OK"));
+		ui->Result_B->setStyleSheet(QStringLiteral("color: rgb(0,255,0);"));     // 绿色
+
+		//给服务器发送OK信号 片数+缓存距离  例如：3D1,RESULT,12,12.35,OK\r\n
+		_callOneTimes->class_A_B.State_B = CallOneTimes::SYS_RESULT_FEEDBACK;
+
+		double huancunjuli_A = _callOneTimes->class_A_B.Result_A.Number_CameraHuanCunDis;
+		double huancunjuli_B = _callOneTimes->class_A_B.Result_B.Number_CameraHuanCunDis;
+		send2DVisionCommand(QStringLiteral("3D2,RESULT,%1,%2,%3,OKend").arg(_callOneTimes->class_A_B.Result_B.Number_CameraCaptures).arg(huancunjuli_A).arg(huancunjuli_B));
+		plc->setCamera2Result(10.0f);
+
+		//QString path = CreateOkNgTimeDir(ParamUi->editOutPath_Result->text(), true) + "/OK.ply";
+		const QString saveDir = CreateOkNgTimeDir(ParamUi->editOutPath_Result->text(), true);
+		QString path = saveDir + "/OK.ply";
+
+		int result = pcl::io::savePLYFileBinary(path.toStdString(), *source_cloud_B);
+		if (result != 0)
+		{
+			RecordData(QStringLiteral("OK点云保存失败"), 2);
+		}
+		saveCurrentRecipeToDir(saveDir);//把当前算法执行的配方文件一起保存到结果目录
+
+	}
+	else
+	{
+		ui->Result_B->setText(QStringLiteral("NG"));
+		ui->Result_B->setStyleSheet(QStringLiteral("color: rgb(255,0,0);"));     // 红色
+
+		//给服务器发送OK信号 片数+缓存距离  例如：3D1,RESULT,12,12.35,OK\r\n
+		_callOneTimes->class_A_B.State_B = CallOneTimes::SYS_RESULT_FEEDBACK;
+
+		double huancunjuli_A = _callOneTimes->class_A_B.Result_A.Number_CameraHuanCunDis;
+		double huancunjuli_B = _callOneTimes->class_A_B.Result_B.Number_CameraHuanCunDis;
+		send2DVisionCommand(QStringLiteral("3D2,RESULT,%1,%2,%3,NGend").arg(_callOneTimes->class_A_B.Result_B.Number_CameraCaptures).arg(huancunjuli_A).arg(huancunjuli_B));
+		plc->setCamera2Result(11.0f);
+
+		//QString path = CreateOkNgTimeDir(ParamUi->editOutPath_Result->text(), true) + "/None.ply";
+
+		const QString saveDir = CreateOkNgTimeDir(ParamUi->editOutPath_Result->text(), false);
+		QString path = saveDir + "/NG.ply";
+		int result = pcl::io::savePLYFileBinary(path.toStdString(), *source_cloud_B);
+		if (result != 0)
+		{
+			RecordData(QStringLiteral("None点云保存失败"), 2);
+		}
+		saveCurrentRecipeToDir(saveDir);//把当前算法执行的配方文件一起保存到结果目录
+
+	}
+
 }
 void PolePieceMeasureWin::Show_CurrentAB_Table_Show_B()
 {	
@@ -1074,6 +1153,8 @@ void PolePieceMeasureWin::Show_CurrentAB_Table_Show_B()
 
 void PolePieceMeasureWin::Init_Clear_B()
 {
+	m_SpotCheck_TableActive_B = false;
+	m_SpotCheck_CurrentSlot_B = -1;
 	if (!_ThreePoint2RGBcloud_B.RGB_down_Cloud->empty())_ThreePoint2RGBcloud_B.RGB_down_Cloud->clear();
 	if (!_ThreePoint2RGBcloud_B.RGB_left_Cloud->empty())_ThreePoint2RGBcloud_B.RGB_left_Cloud->clear();
 	if (!_ThreePoint2RGBcloud_B.RGB_right_Cloud->empty())_ThreePoint2RGBcloud_B.RGB_right_Cloud->clear();
@@ -1110,16 +1191,28 @@ void PolePieceMeasureWin::Init_Clear_B()
 }
 void  PolePieceMeasureWin::onslotReceiveCloud_B()
 {
+	if (m_isClosing.load(std::memory_order_relaxed))
+	{
+		return;
+	}
 	onbtnStopCollectPointClicked_B();
 	Init_Clear_B();
 	source_cloud_B.reset(new pcl::PointCloud<pcl::PointXYZ>);
 	source_cloud_B->clear(); separate_clouds_B.clear();
 	source_cloud_raw_B.reset(new pcl::PointCloud<pcl::PointXYZ>);
 	source_cloud_raw_B->clear();
-	pcl::PointCloud<pcl::PointXYZ>::Ptr cloud(new pcl::PointCloud<pcl::PointXYZ>);
 
-	cloud = _callOneTimes_B->cloudsResultDeal;
-	source_cloud_B = cloud;
+	source_cloud_B = _callOneTimes_B->cloudsResultDeal;
+	if(dianjian_B)
+	{
+		dianjian_B = false;
+		on_btnCheck_Spot_B_clicked();
+		on_btnCheck_Spot_Recongize_B_clicked();
+		plc->setCamera2Result(10.0f);
+		return;
+	}
+	 
+	
 	source_cloud_raw_B = source_cloud_B;   // 保存未裁剪的原始点云，供重复识别时重新裁剪
 	separate_clouds_B = separateCloud(source_cloud_B);
 	source_separate_clouds_B = separateCloud(source_cloud_B);
@@ -1164,6 +1257,10 @@ void  PolePieceMeasureWin::onslotReceiveCloud_B()
 }
 void  PolePieceMeasureWin::onReceiveStatus_B(QString content)
 {
+	if (m_isClosing.load(std::memory_order_relaxed))
+	{
+		return;
+	}
 	if (content.contains(QStringLiteral("B相机开始采集成功")))
 	{
 		//需要给PLC发送开始检测完成信号void Communication::setCamera1Command(float startValue, float resultValue)

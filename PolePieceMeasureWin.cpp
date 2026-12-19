@@ -60,7 +60,7 @@ PolePieceMeasureWin::PolePieceMeasureWin(QWidget *parent)
     , ui(new Ui::PolePieceMeasureWinClass())
 {
     ui->setupUi(this);
-    InitScanTab(); initIniSettingParam(); iniSettingParam(); 
+    InitScanTab(); initIniSettingParam(); iniSettingParam(); paramCommunicate(); 
     {
       QString fileName1 = QCoreApplication::applicationDirPath() + "/icon/ctrl.png";
       ui->btnCameraA->setIcon(QIcon(fileName1));   // 注意冒号+前缀
@@ -113,9 +113,9 @@ PolePieceMeasureWin::PolePieceMeasureWin(QWidget *parent)
        
     }
     // 让索引为 0 的 tab 不可见
+    ui->tabWidgetDataShow->removeTab(4);        // 彻底拿掉
     ui->tabWidgetDataShow->removeTab(3);        // 彻底拿掉
     ui->tabWidgetDataShow->removeTab(2);        // 彻底拿掉
-    ui->tabWidgetDataShow->removeTab(1);        // 彻底拿掉
 
     depth_data1.reserve(65535);
     depth_data1_min.reserve(65535);
@@ -139,11 +139,9 @@ PolePieceMeasureWin::PolePieceMeasureWin(QWidget *parent)
     qInstallMessageHandler(PolePieceMeasureWinOutputMessage);//日志 
      ui->tableAB_Show_Data->setRowCount(2);//3行Calucate_Width_Depth.m_mean_width
      ui->tableAB_Show_Data->setColumnCount(10);//3行Calucate_Width_Depth.m_mean_width
-     int rows = ui->tableAB_Show_Data->rowCount();
-     int tableH = ui->tableAB_Show_Data->viewport()->height();   // 可画区域高度
-     ui->tableAB_Show_Data->verticalHeader()->setDefaultSectionSize(tableH / rows);
-    //表格属性设置 
-    ui->tableAB_Show_Data->resizeRowsToContents();   // 先自动算一次
+    //表格属性设置：两行均分表格高度，保证A面/B面结果同时显示
+    ui->tableAB_Show_Data->verticalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+    ui->tableAB_Show_Data->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     for (int i=0;i<3;i++)
     {
         ui->tableAB_Show_Data->setColumnWidth(i, 60);
@@ -217,7 +215,8 @@ PolePieceMeasureWin::PolePieceMeasureWin(QWidget *parent)
     ui->tb_Widget_B->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Stretch);
     ui->tb_Widget_B->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch); // 设置列宽自适应
     ui->tb_Widget_B->setEditTriggers(QAbstractItemView::NoEditTriggers);
-    
+
+    SpotCheck_UpdateOverviewTable();
 
 
     // 设置暗色背景
@@ -409,14 +408,77 @@ PolePieceMeasureWin::PolePieceMeasureWin(QWidget *parent)
 
      deleteOldDateDir(ParamUi->editOutPath->text(), SaveCloudDays);//删除主文件夹下超过保存天数的年月日文件夹
      deleteOldDateDir(ParamUi->editOutPath_Result->text(), SaveCloudDays_B);//删除主文件夹下超过保存天数的年月日文件夹->text(),SaveCloudDays);//删除主文件夹下超过保存天数的年月日文件夹
-
+     on_btnSavePoint_clicked();
      }
+// 关闭前统一收尾：先断开所有会回调到界面的信号，再停掉工作线程。
+// 避免窗口/日志等控件在析构过程中还被 PLC、相机或 Socket 线程回调访问。
+void PolePieceMeasureWin::PrepareForShutdown()
+{
+    if (m_isClosing.exchange(true))
+    {
+        return;
+    }
+
+    // 关闭期间不再自动重连 Socket
+    socketAutoReconnect = false;
+    if (socketReconnectTimer != nullptr)
+    {
+        socketReconnectTimer->stop();
+    }
+    if (socketClient != nullptr)
+    {
+        disconnect(socketClient, nullptr, this, nullptr);
+        socketClient->abort();
+    }
+
+    if (plc != nullptr)
+    {
+        disconnect(plc, nullptr, this, nullptr);
+        plc->stopPlcPolling();
+    }
+
+    const auto cameraThreads = cameraTaskThreads;
+    cameraTaskThreads.clear();
+    for (QThread* thread : cameraThreads)
+    {
+        if (thread == nullptr)
+        {
+            continue;
+        }
+        disconnect(thread, nullptr, this, nullptr);
+        thread->wait();
+        delete thread;
+    }
+
+    if (_callOneTimes != nullptr)
+    {
+        disconnect(_callOneTimes, nullptr, this, nullptr);
+        _callOneTimes->requestInterruption();
+        if (!_callOneTimes->wait(3000))
+        {
+            _callOneTimes->terminate();
+            _callOneTimes->wait(1000);
+        }
+    }
+    if (_callOneTimes_B != nullptr)
+    {
+        disconnect(_callOneTimes_B, nullptr, this, nullptr);
+        _callOneTimes_B->requestInterruption();
+        if (!_callOneTimes_B->wait(3000))
+        {
+            _callOneTimes_B->terminate();
+            _callOneTimes_B->wait(1000);
+        }
+    }
+}
+
 void PolePieceMeasureWin::closeEvent(QCloseEvent* event)
 {
     //日志初始化
     auto temp = QMessageBox::information(this, "tooltip", QStringLiteral("关闭软件是否保存已修改参数?"),
         QMessageBox::Yes | QMessageBox::No | QMessageBox::Cancel);
     if (temp == QMessageBox::Yes) {
+        PrepareForShutdown();
         DestroyScanTab();
         destroySettingParam();//保存设置参数
         event->accept();
@@ -426,6 +488,7 @@ void PolePieceMeasureWin::closeEvent(QCloseEvent* event)
         return;
     }
     else {
+        PrepareForShutdown();
         event->accept();
     }
 
@@ -449,7 +512,8 @@ void PolePieceMeasureWin::updateViewer(
     pcl::PointCloud<pcl::PointXYZ>::Ptr show_source_cloud,
     pcl::PointCloud<pcl::PointXYZRGB>::Ptr show_up_Points_left,
     pcl::PointCloud<pcl::PointXYZRGB>::Ptr show_up_Points_right,
-    pcl::PointCloud<pcl::PointXYZRGB>::Ptr show_down_Points)
+    pcl::PointCloud<pcl::PointXYZRGB>::Ptr show_down_Points,
+    bool frontView)
 {
     if (!viewer) return; // 防止空指针崩溃
     viewer->removeAllPointClouds();//将窗口里面所有点云清空
@@ -468,7 +532,7 @@ void PolePieceMeasureWin::updateViewer(
         }
     }
 
-    int ptSize = 15;
+    int ptSize = ParamUi->editEdge->text().toInt();
     // 使用setPointCloudRenderingProperties设置这个点云的渲染属性，具体是点的大小（PCL_VISUALIZER_POINT_SIZE）为ptSize变量指定的值
 
     if (upl && !upl->empty())
@@ -511,27 +575,22 @@ void PolePieceMeasureWin::updateViewer(
          double center_y = (min_pt.y + max_pt.y) / 2.0;
          double center_z = (min_pt.z + max_pt.z) / 2.0;
          
-         bool specifiedView = (show_source_cloud || show_up_Points_left || show_up_Points_right || show_down_Points);
-         
-         if (specifiedView || upl->points.size() == 1)
+         if (frontView)
          {
-             // XZ平面视角，从Y轴正方向往下看
+             // 正视图：XZ平面视角，从Y轴方向看向点云
              double cam_x = center_x;
              double cam_y = center_y - length * 10; // 适当提高摄像机高度
              double cam_z = center_z;
 
-            // ui->openGLWidget_Result->resetCameraToTop();   // 相机在 (centerX, centerY, maxZ + 4*length)，朝下看
-
              // 设置摄像机位置，焦点，up向量
              viewer->setCameraPosition(
-                 cam_x, cam_y, cam_z,        // 摄像机位置在Y轴正方向
+                 cam_x, cam_y, cam_z,        // 摄像机位置在Y轴方向
                  center_x, center_y, center_z, // 目标点仍是中心点
                  0.0, 0.0, 1.0);            // up向量设置为正Z方向，保证视图不旋转
          }
          else
          {
-             //ui->openGLWidget_Result->resetCameraToTop();   // 相机在 (centerX, centerY, maxZ + 4*length)，朝下看
-             // 默认视角：从Z轴正方向看向点云
+             // 俯视图：从Z轴正方向看向点云
              double cam_x = center_x;
              double cam_y = center_y;
              double cam_z = max_pt.z + length_y * 10;
@@ -539,8 +598,8 @@ void PolePieceMeasureWin::updateViewer(
              viewer->setCameraPosition(
                  cam_x, cam_y, cam_z,
                  center_x, center_y, center_z,
-                 0.0, 1.0, 0.0); 
-         } 
+                 0.0, 1.0, 0.0);
+         }
     }
     
     ui->openGLWidget_Result->update();
@@ -552,6 +611,8 @@ void PolePieceMeasureWin::updateViewer(
 
 void PolePieceMeasureWin::new_A_updateTable()
 {
+    m_SpotCheck_TableActive_A = false;
+    m_SpotCheck_CurrentSlot_A = -1;
     ui->tableFrame->clearContents();//清除内容但保留表头
     int rowCount = static_cast<int>(Calucate_Width_Depth.m_width.size());
     if (Calucate_Width_Depth.m_depth.size() != Calucate_Width_Depth.m_width.size() || ID_SELECT.size() != Calucate_Width_Depth.m_width.size()) {
@@ -797,6 +858,8 @@ show_A_Width_Line_Chart(lastWindow(width_data1), lastWindow(cpk_width_data1),
 
 void  PolePieceMeasureWin::new_B_updateTable()//更新表格显示
 {
+    m_SpotCheck_TableActive_B = false;
+    m_SpotCheck_CurrentSlot_B = -1;
     ui->tableFrame_B->clearContents();//清除内容但保留表头
     int rowCount = static_cast<int>(Calucate_Width_Depth_B.m_width.size());
     if (Calucate_Width_Depth_B.m_depth.size() != Calucate_Width_Depth_B.m_width.size() || ID_SELECT_B.size() != Calucate_Width_Depth_B.m_width.size()) {
@@ -1049,6 +1112,11 @@ void PolePieceMeasureWin::initUIViewer()
  
 void PolePieceMeasureWin::new_B_slotTableSelectionChanged()
 {
+    if (m_SpotCheck_TableActive_B)
+    {
+        SpotCheck_TableSelectionChanged_B();
+        return;
+    }
     auto toQString = [](double val) -> QString {
         return QString::number(val, 'f', 2) + " um";
         };
@@ -1232,7 +1300,7 @@ void PolePieceMeasureWin::new_B_slotTableSelectionChanged()
     show_down->height = 1;
     show_down->is_dense = true;
 
-    updateViewer_B(show_source, show_left, show_right, show_down);
+    updateViewer_B(show_source, show_left, show_right, show_down, true);
     /*ui->openGLWidget_Result_B->setCameraUpVector(0, 1, 0);
     ui->openGLWidget_Result_B->showPointCloud(show_source);
     ui->openGLWidget_Result_B->showPointCloud(show_left);
@@ -1334,6 +1402,11 @@ void PolePieceMeasureWin::new_B_slotTableSelectionChanged()
 }
 void  PolePieceMeasureWin::TableFrame_Action_B(int idx_max)
 {
+    if (m_SpotCheck_TableActive_B)
+    {
+        SpotCheck_ShowFrame_B(m_SpotCheck_CurrentSlot_B, idx_max);
+        return;
+    }
     if (idx_max < 0 || idx_max >= static_cast<int>(ID_SELECT_B.size()) || idx_max >= static_cast<int>(_multifyRecognize_B.size()))
         return;
 
@@ -1413,7 +1486,7 @@ void PolePieceMeasureWin::showSingleFrame3D_B(int idx_max)
     show_down->height = 1;
     show_down->is_dense = true;
 
-    updateViewer_B(show_source, show_left, show_right, show_down);
+    updateViewer_B(show_source, show_left, show_right, show_down, true);
 
     //在该帧点云上方标注帧号（表格ID从0开始，显示时+1）
     ui->openGLWidget_Result_B->removeAllText3D();
@@ -1434,6 +1507,11 @@ void PolePieceMeasureWin::showSingleFrame3D_B(int idx_max)
 
 void PolePieceMeasureWin::new_slotTableSelectionChanged()
 {
+    if (m_SpotCheck_TableActive_A)
+    {
+        SpotCheck_TableSelectionChanged_A();
+        return;
+    }
     auto toQString = [](double val) -> QString {
         return QString::number(val, 'f', 2) + " um";
         };
@@ -1617,7 +1695,7 @@ void PolePieceMeasureWin::new_slotTableSelectionChanged()
     show_down->height = 1;
     show_down->is_dense = true;
 
-    updateViewer(show_source, show_left, show_right, show_down);
+    updateViewer(show_source, show_left, show_right, show_down, true);
 
     // 计算宽度最大最小平均
     double width_max = *std::max_element(widths.begin(), widths.end());
@@ -1718,6 +1796,11 @@ void PolePieceMeasureWin::new_slotTableSelectionChanged()
 }
 void  PolePieceMeasureWin::TableFrame_Action(int idx_max)
 {
+    if (m_SpotCheck_TableActive_A)
+    {
+        SpotCheck_ShowFrame_A(m_SpotCheck_CurrentSlot_A, idx_max);
+        return;
+    }
     if (idx_max < 0 || idx_max >= static_cast<int>(ID_SELECT.size()) || idx_max >= static_cast<int>(_multifyRecognize.size()))
         return;
 
@@ -1797,7 +1880,7 @@ void PolePieceMeasureWin::showSingleFrame3D(int idx_max)
     show_down->height = 1;
     show_down->is_dense = true;
 
-    updateViewer(show_source, show_left, show_right, show_down);
+    updateViewer(show_source, show_left, show_right, show_down, true);
 
     //在该帧点云上方标注帧号（表格ID从0开始，显示时+1）
     ui->openGLWidget_Result->removeAllText3D();
@@ -1941,7 +2024,7 @@ void PolePieceMeasureWin::slotTableSelectionChanged()
         show_down->height = 1;
         show_down->is_dense = true;
 
-        updateViewer(show_source, show_left, show_right, show_down);
+        updateViewer(show_source, show_left, show_right, show_down, true);
 
         // 计算宽度最大最小平均
         double width_max = *std::max_element(widths.begin(), widths.end());
@@ -2011,6 +2094,8 @@ void PolePieceMeasureWin::slotTableSelectionChanged()
  
 PolePieceMeasureWin::~PolePieceMeasureWin()
 {
+    PrepareForShutdown();
+
     for (QThread* thread : cameraTaskThreads)
     {
         if (thread == nullptr)
@@ -2128,6 +2213,7 @@ bool PolePieceMeasureWin::connectSocketServer(const QString& ip, quint16 port, i
      if (socketClient == nullptr)
     {
         socketClient = new QTcpSocket(this);
+        connect(socketClient, &QTcpSocket::connected, this, &PolePieceMeasureWin::onSocketConnected);
         connect(socketClient, &QTcpSocket::readyRead, this, &PolePieceMeasureWin::onSocketReadyRead);
         connect(socketClient, &QTcpSocket::disconnected, this, &PolePieceMeasureWin::onSocketDisconnected);
         connect(socketClient, QOverload<QAbstractSocket::SocketError>::of(&QTcpSocket::error),
@@ -2172,6 +2258,10 @@ void PolePieceMeasureWin::startSocketReconnect()//启动自动重连
 
 void PolePieceMeasureWin::onSocketReconnectTimeout()//socket自动重连
 {
+    if (m_isClosing.load(std::memory_order_relaxed))
+    {
+        return;
+    }
     if (socketClient == nullptr)
     {
         return;
@@ -2188,12 +2278,20 @@ void PolePieceMeasureWin::onSocketReconnectTimeout()//socket自动重连
         {
             CommunicateUi->labelHMIConnectState->setText(QStringLiteral("connected"));
         }
+        if (labelledHMI != nullptr)
+        {
+            labelledHMI->setLedOn(true); //自动重连成功后点亮指示灯
+        }
         RecordData(QStringLiteral("Socket自动重连成功"), 0);
     }
 }
 
 void PolePieceMeasureWin::onSocketReadyRead()//接收socket服务器消息
 {
+    if (m_isClosing.load(std::memory_order_relaxed))
+    {
+        return;
+    }
     if (socketClient == nullptr)
     {
         return;
@@ -2280,13 +2378,46 @@ bool PolePieceMeasureWin::writeSocketServerData(const QByteArray& data)//给sock
     return true;
 }
 
+void PolePieceMeasureWin::onSocketConnected()//socket连接服务器成功
+{
+    if (m_isClosing.load(std::memory_order_relaxed))
+    {
+        return;
+    }
+    socketAutoReconnect = true;//连接成功后恢复自动重连
+    if (socketReconnectTimer != nullptr)
+    {
+        socketReconnectTimer->stop();
+    }
+    if (CommunicateUi != nullptr)
+    {
+        CommunicateUi->labelHMIConnectState->setText(QStringLiteral("connected"));
+    }
+    if (labelledHMI != nullptr)
+    {
+        labelledHMI->setLedOn(true); //指示灯亮（手动连接/自动重连都会走这里）
+    }
+}
+
 void PolePieceMeasureWin::onSocketDisconnected()//socket与服务器断开连接
 {
+    if (m_isClosing.load(std::memory_order_relaxed))
+    {
+        return;
+    }
+    // 旧连接延迟到达的断开信号：当前已经重新连上/正在连接时不要误灭指示灯
+    if (socketClient != nullptr && socketClient->state() != QAbstractSocket::UnconnectedState)
+    {
+        return;
+    }
     RecordData(QStringLiteral("Socket与服务器断开连接"), 1);
     if (CommunicateUi != nullptr)
     {
         CommunicateUi->labelHMIConnectState->setText(QStringLiteral("unconnected"));
-		labelledHMI->setLedOn(false);
+    }
+    if (labelledHMI != nullptr)
+    {
+        labelledHMI->setLedOn(false);
     }
     startSocketReconnect();
 }
@@ -2301,6 +2432,14 @@ void PolePieceMeasureWin::onSocketError(QAbstractSocket::SocketError error)//soc
     RecordData(QStringLiteral("Socket错误：%1").arg(socketClient->errorString()), 2);
     if (socketClient->state() == QAbstractSocket::UnconnectedState)
     {
+        if (CommunicateUi != nullptr)
+        {
+            CommunicateUi->labelHMIConnectState->setText(QStringLiteral("unconnected"));
+        }
+        if (labelledHMI != nullptr)
+        {
+            labelledHMI->setLedOn(false);
+        }
         startSocketReconnect();
     }
 }
@@ -2423,9 +2562,24 @@ void PolePieceMeasureWin::on_btnSaveRecipe_clicked()
     }
 
     QJsonObject jsonObject;
+    const QStringList excludedEditNames = {
+        QStringLiteral("editCameraIP"),
+        QStringLiteral("editCameraIP_B"),
+        QStringLiteral("editServerIP_PLC"),
+        QStringLiteral("editServerPort_PLC"),
+        QStringLiteral("editOutPath"),
+        QStringLiteral("editOutPath_Result"),
+        QStringLiteral("editJsonPath"),
+        QStringLiteral("editLineSpacePercent"),
+        QStringLiteral("editCheckLineNum"),
+        QStringLiteral("editPointWidth")
+         
+    };
     const QList<QLineEdit*> lineEdits = ParametersDialog->findChildren<QLineEdit*>();
     for (QLineEdit* edit : lineEdits) {
         if (edit == nullptr || edit->objectName().isEmpty())
+            continue;
+        if (excludedEditNames.contains(edit->objectName()))
             continue;
         jsonObject.insert(edit->objectName(), edit->text());
     }
@@ -2559,8 +2713,49 @@ bool PolePieceMeasureWin::loadRecipeByName(const QString& recipeName)
 
     recipeFileMap[name] = jsonFilePath;
     currentLoadedRecipeFile = name + QStringLiteral(".json");
+    updateLineSpacePercent();
     iniSettingParam();//同步参数到运行时的参数结构
     return true;
+}
+
+// 把当前执行的配方Json文件复制到指定结果目录
+QString PolePieceMeasureWin::saveCurrentRecipeToDir(const QString& targetDir)
+{
+    if (targetDir.isEmpty())
+        return QString();
+
+    QString recipeFileName = currentLoadedRecipeFile.trimmed();
+    if (recipeFileName.isEmpty() && ParamUi != nullptr && ParamUi->comboBoxCurrentJson != nullptr)
+        recipeFileName = ParamUi->comboBoxCurrentJson->currentText().trimmed();
+    if (recipeFileName.isEmpty())
+        return QString();
+    if (!recipeFileName.endsWith(QStringLiteral(".json"), Qt::CaseInsensitive))
+        recipeFileName += QStringLiteral(".json");
+
+    const QString recipeName = QFileInfo(recipeFileName).completeBaseName();
+    QString srcFilePath;
+    if (recipeFileMap.contains(recipeName))
+        srcFilePath = recipeFileMap.value(recipeName);
+    if (srcFilePath.isEmpty() && ParamUi != nullptr && ParamUi->editJsonPath != nullptr) {
+        const QString jsonDir = ParamUi->editJsonPath->text().trimmed();
+        if (!jsonDir.isEmpty())
+            srcFilePath = QDir(jsonDir).filePath(recipeFileName);
+    }
+    if (srcFilePath.isEmpty() || !QFile::exists(srcFilePath)) {
+        RecordData(QStringLiteral("当前配方文件不存在，无法保存：%1").arg(srcFilePath), 2);
+        return QString();
+    }
+
+    const QString dstFilePath = QDir(targetDir).filePath(recipeFileName);
+    if (QFile::exists(dstFilePath) && !QFile::remove(dstFilePath)) {
+        RecordData(QStringLiteral("当前配方文件覆盖失败：%1").arg(dstFilePath), 2);
+        return QString();
+    }
+    if (!QFile::copy(srcFilePath, dstFilePath)) {
+        RecordData(QStringLiteral("当前配方文件保存失败：%1").arg(dstFilePath), 2);
+        return QString();
+    }
+    return dstFilePath;
 }
 
 void PolePieceMeasureWin::on_btnOutPutDirectory_Json_clicked()//
@@ -2578,4 +2773,28 @@ void PolePieceMeasureWin::on_btnOutPutDirectory_Json_clicked()//
         //点的是取消
         return;
     }
+}
+
+//点检识别A：计算在SpotCheckRecongize.cpp中完成，这里只负责调用计算和显示
+void PolePieceMeasureWin::on_btnCheck_Spot_Recongize_A_clicked()
+{
+    SpotCheck_Recongize_A();
+    int slotIndex = 0;
+    if (ParamUi != nullptr && ParamUi->comboBoxSpotCheckShow != nullptr)
+    {
+        slotIndex = ParamUi->comboBoxSpotCheckShow->currentIndex();
+    }
+    SpotCheck_Show_A(slotIndex);
+}
+
+//点检识别B：计算在SpotCheckRecongize.cpp中完成，这里只负责调用计算和显示
+void PolePieceMeasureWin::on_btnCheck_Spot_Recongize_B_clicked()
+{
+    SpotCheck_Recongize_B();
+    int slotIndex = 0;
+    if (ParamUi != nullptr && ParamUi->comboBoxSpotCheckShow != nullptr)
+    {
+        slotIndex = ParamUi->comboBoxSpotCheckShow->currentIndex();
+    }
+    SpotCheck_Show_B(slotIndex);
 }

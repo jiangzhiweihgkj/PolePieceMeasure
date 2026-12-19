@@ -1174,8 +1174,158 @@ void PolePieceMeasureWin::setHeaderText(QGraphicsTextItem* m_headerText, const Q
     m_headerText->setDefaultTextColor(Qt::white);
 
 }
+void PolePieceMeasureWin::paramCommunicate()//通信参数设置
+{
+    
+    
+    //点检块显示选择：初始化三个槽，并连接切换显示
+    if (ParamUi->comboBoxSpotCheckShow != nullptr)
+    {
+        if (ParamUi->comboBoxSpotCheckShow->count() == 0)
+        {
+            const QSignalBlocker blocker(ParamUi->comboBoxSpotCheckShow);
+            ParamUi->comboBoxSpotCheckShow->addItem(QStringLiteral("槽1"));
+            ParamUi->comboBoxSpotCheckShow->addItem(QStringLiteral("槽2"));
+            ParamUi->comboBoxSpotCheckShow->addItem(QStringLiteral("槽3"));
+            ParamUi->comboBoxSpotCheckShow->setCurrentIndex(0);
+        }
+        connect(ParamUi->comboBoxSpotCheckShow, QOverload<int>::of(&QComboBox::currentIndexChanged),
+            this, &PolePieceMeasureWin::on_comboBoxSpotCheckShow_currentIndexChanged, Qt::UniqueConnection);
+    }
+
+}
+
+void PolePieceMeasureWin::updateLineSpacePercent()//槽间距/相机视野宽度*100*检测线数=线间占比(%)
+{
+    if (ParamUi == nullptr || ParamUi->editLineSpacePercent == nullptr
+        || ParamUi->editCloudShowDis_2 == nullptr || ParamUi->editPointWidth == nullptr
+        || ParamUi->editCheckLineNum == nullptr || ParamUi->editROI == nullptr)
+    {
+        return;
+    }
+
+    bool okCloud = false;
+    bool okWidth = false;
+    bool okLineNum = false;
+    const double cloudShowDis = ParamUi->editCloudShowDis_2->text().trimmed().toDouble(&okCloud);
+    const double pointWidth = ParamUi->editPointWidth->text().trimmed().toDouble(&okWidth);
+    const int checkLineNum = ParamUi->editCheckLineNum->text().trimmed().toInt(&okLineNum);
+
+    if (!okCloud || !okWidth || !okLineNum || pointWidth <= 0.0 || checkLineNum < 1)
+    {
+        ParamUi->editLineSpacePercent->setText(QStringLiteral("0"));
+        ParamUi->editROI->setText(QStringLiteral("0"));
+        return;
+    }
+
+    const double percent = cloudShowDis / pointWidth * 100.0 * checkLineNum;
+    const QString percentText = QString::number(percent, 'f', 2);
+    ParamUi->editLineSpacePercent->setText(percentText);
+    ParamUi->editROI->setText(percentText);
+}
+
 void PolePieceMeasureWin::initIniSettingParam()//加载设置参数
 {
+   
+    /////////////////////////////参数设置界面
+    QSettings ini(iniPath, QSettings::IniFormat);
+    if (ParametersDialog == nullptr)
+    {
+        ParametersDialog = new QDialog(this);
+        ParamUi = new Ui::SubWindowClass();
+        ParamUi->setupUi(ParametersDialog);
+        // 取消按钮的默认按钮属性，避免在编辑框内按回车时误触发连接相机A等按钮
+        for (QPushButton* btn : ParametersDialog->findChildren<QPushButton*>())
+        {
+            btn->setAutoDefault(false);
+            btn->setDefault(false);
+        }
+        // 斜线点云帧数：显示输入提示，并校验必须为大于0的整数
+        ParamUi->editPointStartFramNumSlade->setPlaceholderText(QStringLiteral("请输入大于0的整数"));
+        ParamUi->editPointStartFramNumSlade->setToolTip(QStringLiteral("请输入大于0的整数"));
+        connect(ParamUi->editPointStartFramNumSlade, &QLineEdit::editingFinished, this, [this]() {
+            if (ParamUi == nullptr || ParamUi->editPointStartFramNumSlade == nullptr)
+            {
+                return;
+            }
+            QLineEdit* edit = ParamUi->editPointStartFramNumSlade;
+            const QString text = edit->text().trimmed();
+            bool ok = false;
+            const int value = text.toInt(&ok);
+            if (!ok || value <= 0)
+            {
+                QMessageBox::warning(ParametersDialog, QStringLiteral("提示"),
+                    QStringLiteral("输入的数字必须是大于0的整数"));
+                edit->setFocus();
+                edit->selectAll();
+            }
+        });
+        // 线间占比（%）：由槽间距、相机视野宽度和检测线数自动计算，禁止手动输入
+        ParamUi->editLineSpacePercent->setEnabled(false);
+        // editROI 跟随线间占比变化，但保持使能可手动修改
+        ParamUi->editROI->setEnabled(true);
+        // 检测线数必须是大于等于1的整数
+        ParamUi->editCheckLineNum->setPlaceholderText(QStringLiteral("请输入大于等于1的整数"));
+        ParamUi->editCheckLineNum->setToolTip(QStringLiteral("请输入大于等于1的整数"));
+        connect(ParamUi->editCheckLineNum, &QLineEdit::editingFinished, this, [this]() {
+            if (ParamUi == nullptr || ParamUi->editCheckLineNum == nullptr)
+            {
+                return;
+            }
+            QLineEdit* edit = ParamUi->editCheckLineNum;
+            bool ok = false;
+            const int value = edit->text().trimmed().toInt(&ok);
+            if (!ok || value < 1)
+            {
+                updateLineSpacePercent();
+                QMessageBox::warning(ParametersDialog, QStringLiteral("提示"),
+                    QStringLiteral("检测线数必须是大于等于1的整数"));
+                edit->setFocus();
+                edit->selectAll();
+            }
+        });
+        // 相机视野宽度必须是大于0的数
+        ParamUi->editPointWidth->setPlaceholderText(QStringLiteral("请输入大于0的数"));
+        ParamUi->editPointWidth->setToolTip(QStringLiteral("请输入大于0的数"));
+        connect(ParamUi->editPointWidth, &QLineEdit::editingFinished, this, [this]() {
+            if (ParamUi == nullptr || ParamUi->editPointWidth == nullptr)
+            {
+                return;
+            }
+            QLineEdit* edit = ParamUi->editPointWidth;
+            bool ok = false;
+            const double value = edit->text().trimmed().toDouble(&ok);
+            if (!ok || value <= 0.0)
+            {
+                updateLineSpacePercent();
+                QMessageBox::warning(ParametersDialog, QStringLiteral("提示"),
+                    QStringLiteral("相机视野宽度必须是大于0的数"));
+                edit->setFocus();
+                edit->selectAll();
+            }
+        });
+        connect(ParamUi->editCloudShowDis_2, &QLineEdit::textChanged,
+            this, &PolePieceMeasureWin::updateLineSpacePercent, Qt::UniqueConnection);
+        connect(ParamUi->editPointWidth, &QLineEdit::textChanged,
+            this, &PolePieceMeasureWin::updateLineSpacePercent, Qt::UniqueConnection);
+        connect(ParamUi->editCheckLineNum, &QLineEdit::textChanged,
+            this, &PolePieceMeasureWin::updateLineSpacePercent, Qt::UniqueConnection);
+    }
+    //表格数据显示
+    if (excelDialog == nullptr)
+    {
+        excelDialog = new QDialog(this);//#include "ui_DataExcel.h" 
+        DataExcelUi = new Ui::DataExcelClass();
+        DataExcelUi->setupUi(excelDialog);
+        excelDialog->setWindowTitle("excel");
+        excelDialog->setModal(false);
+        Qt::WindowFlags flags = excelDialog->windowFlags();
+        flags &= ~Qt::WindowContextHelpButtonHint;
+        flags |= Qt::WindowMinimizeButtonHint;
+        flags |= Qt::WindowMaximizeButtonHint;
+        flags |= Qt::WindowCloseButtonHint;
+        excelDialog->setWindowFlags(flags);
+    }
     //通信界面参数设置
     if (CommunicateDialog == nullptr)
     {
@@ -1194,67 +1344,26 @@ void PolePieceMeasureWin::initIniSettingParam()//加载设置参数
             iniSettingParam();
             on_btnSendMessage_clicked();
             });
+        connect(CommunicateUi->btnConnectServer_PLC, &QPushButton::clicked, this, [this]() {
+            iniSettingParam();
+            on_btnConnectPLC_clicked();
+            });
+        connect(CommunicateUi->btnDisConnectServer_PLC, &QPushButton::clicked, this, [this]() {
+            iniSettingParam();
+            on_btnDisConnectPLC_clicked();
+            });
         m_commDialogInited1 = true;
     }
-    //表格数据显示
-    if (excelDialog == nullptr)
-    {
-        excelDialog = new QDialog(this);//#include "ui_DataExcel.h" 
-        DataExcelUi = new Ui::DataExcelClass();
-        DataExcelUi->setupUi(excelDialog);
-    }
-    /////////////////////////////参数设置界面
-    QSettings ini(iniPath, QSettings::IniFormat);
-    if (ParametersDialog == nullptr)
-    {
-        ParametersDialog = new QDialog(this);
-        ParamUi = new Ui::SubWindowClass();
-        ParamUi->setupUi(ParametersDialog);
-        // 取消按钮的默认按钮属性，避免在编辑框内按回车时误触发连接相机A等按钮
-        for (QPushButton* btn : ParametersDialog->findChildren<QPushButton*>())
-        {
-            btn->setAutoDefault(false);
-            btn->setDefault(false);
-        }
-    }
-    ParamUi->editSinglePointsPiture->setText(ini.value(QStringLiteral("SettingParam/editSinglePointsPiture")).toString());
-    ParamUi->editPointStartFramNumSlade->setText(ini.value(QStringLiteral("SettingParam/editPointStartFramNumSlade")).toString());
-    ParamUi->editCycleLineAngle->setText(ini.value(QStringLiteral("SettingParam/editCycleLineAngle")).toString());
-    ParamUi->editLineSpaceDistance->setText(ini.value(QStringLiteral("SettingParam/editLineSpaceDistance")).toString());
-
+    ParamUi->editCheckLineNum->setText(ini.value(QStringLiteral("SettingParam/editCheckLineNum")).toString());
+    ParamUi->editPointWidth->setText(ini.value(QStringLiteral("SettingParam/editPointWidth")).toString());
     ParamUi->editCameraIP->setText(ini.value(QStringLiteral("SettingParam/editCameraIP")).toString());
     ParamUi->editCameraIP_B->setText(ini.value(QStringLiteral("SettingParam/editCameraIP_B")).toString());
     ParamUi->editOutPath->setText(ini.value(QStringLiteral("SettingParam/editOutPath")).toString());
     ParamUi->editOutPath_Result->setText(ini.value(QStringLiteral("SettingParam/editOutPath_Result")).toString());
     ParamUi->editJsonPath->setText(ini.value(QStringLiteral("SettingParam/editJsonPath")).toString());
-    ParamUi->editPLCIP->setText(ini.value(QStringLiteral("SettingParam/editPLCIP")).toString());
-    ParamUi->editPLCPort->setText(ini.value(QStringLiteral("SettingParam/editPLCPort")).toString());
-    ParamUi->editEdge->setText(ini.value(QStringLiteral("SettingParam/editEdge")).toString());
-    ParamUi->editCheckThreshold->setText(ini.value(QStringLiteral("SettingParam/editCheckThreshold")).toString());
-    ParamUi->editCheck_Spot_Num->setText(ini.value(QStringLiteral("SettingParam/editCheck_Spot_Num")).toString());
-    ParamUi->editROI->setText(ini.value(QStringLiteral("SettingParam/editROI")).toString());
-    ParamUi->editPingHuaData->setText(ini.value(QStringLiteral("SettingParam/editPingHuaData")).toString());
-    ParamUi->editROI_2->setText(ini.value(QStringLiteral("SettingParam/editROI_2")).toString());
-    ParamUi->editbottom->setText(ini.value(QStringLiteral("SettingParam/editbottom")).toString());
-    ParamUi->editDetectedDepthMin->setText(ini.value(QStringLiteral("SettingParam/editDetectedDepthMin")).toString());
-    ParamUi->editDetectedDepthMax->setText(ini.value(QStringLiteral("SettingParam/editDetectedDepthMax")).toString());
-    ParamUi->editDetectedWidthMin->setText(ini.value(QStringLiteral("SettingParam/editDetectedWidthMin")).toString());
-    ParamUi->editDetectedWidthMax->setText(ini.value(QStringLiteral("SettingParam/editDetectedWidthMax")).toString());
-    ParamUi->editMaxWidth->setText(ini.value(QStringLiteral("SettingParam/editMaxWidth")).toString());
-    ParamUi->editRANSAC->setText(ini.value(QStringLiteral("SettingParam/editRANSAC")).toString());
-    ParamUi->editAngle->setText(ini.value(QStringLiteral("SettingParam/editAngle")).toString()); 
-    ParamUi->edit_Depth_A_Coefficient->setText(ini.value(QStringLiteral("SettingParam/edit_Depth_A_Coefficient")).toString());
-    ParamUi->edit_Width_A_Coefficient->setText(ini.value(QStringLiteral("SettingParam/edit_Width_A_Coefficient")).toString());
-    ParamUi->edit_Depth_B_Coefficient->setText(ini.value(QStringLiteral("SettingParam/edit_Depth_B_Coefficient")).toString());
-    ParamUi->edit_Width_B_Coefficient->setText(ini.value(QStringLiteral("SettingParam/edit_Width_B_Coefficient")).toString());
-    ParamUi->editCloudShowDis->setText(ini.value(QStringLiteral("SettingParam/editCloudShowDis")).toString());
-    ParamUi->editRadius->setText(ini.value(QStringLiteral("SettingParam/editRadius")).toString());//左肩点斜率控制
-    ParamUi->editTorlance->setText(ini.value(QStringLiteral("SettingParam/editTorlance")).toString());//右肩点斜率控制
+    CommunicateUi->editServerIP_PLC->setText(ini.value(QStringLiteral("SettingParam/editPLCIP")).toString());
+    CommunicateUi->editServerPort_PLC->setText(ini.value(QStringLiteral("SettingParam/editPLCPort")).toString());
 
-    ParamUi->editBottomIndex->setText(ini.value(QStringLiteral("SettingParam/editBottomIndex")).toString());//右肩点斜率控制
-    ParamUi->editLeftShoulderIndex->setText(ini.value(QStringLiteral("SettingParam/editLeftShoulderIndex")).toString());//右肩点斜率控制
-    ParamUi->editRightShoulderIndex->setText(ini.value(QStringLiteral("SettingParam/editRightShoulderIndex")).toString());//右肩点斜率控制
-    ParamUi->editSlope->setText(ini.value(QStringLiteral("SettingParam/editSlope")).toString());//右肩点斜率控制
 
     DataExcelUi->editPath_A->setText(ini.value(QStringLiteral("SettingParam/editPath_A")).toString());
     DataExcelUi->editPath_B->setText(ini.value(QStringLiteral("SettingParam/editPath_B")).toString());
@@ -1269,7 +1378,7 @@ void PolePieceMeasureWin::initIniSettingParam()//加载设置参数
     }
     else
     {
-        SaveCloudDays=ini.value(QStringLiteral("SettingParam/SaveCloudDays")).toInt();
+        SaveCloudDays = ini.value(QStringLiteral("SettingParam/SaveCloudDays")).toInt();
     }
     int day_B = ini.value(QStringLiteral("SettingParam/SaveCloudDays_B")).toInt(); //= ini.value(QStringLiteral("SettingParam/SaveCloudDays_B")).toInt();
     if (day_B == 0)
@@ -1280,8 +1389,8 @@ void PolePieceMeasureWin::initIniSettingParam()//加载设置参数
     {
         SaveCloudDays_B = ini.value(QStringLiteral("SettingParam/SaveCloudDays_B")).toInt();
     }
-   
-    if (ini.value(QStringLiteral("SettingParam/checkbox_roi")).toInt()==1)
+
+    if (ini.value(QStringLiteral("SettingParam/checkbox_roi")).toInt() == 1)
     {
         ui->checkbox_roi->setChecked(true);
     }
@@ -1290,7 +1399,7 @@ void PolePieceMeasureWin::initIniSettingParam()//加载设置参数
         ui->checkbox_roi->setChecked(false);
 
     }
-    if (ini.value(QStringLiteral("SettingParam/checkBox_auto")).toInt()==1)
+    if (ini.value(QStringLiteral("SettingParam/checkBox_auto")).toInt() == 1)
     {
         ui->checkBox_auto->setChecked(true);
     }
@@ -1300,16 +1409,95 @@ void PolePieceMeasureWin::initIniSettingParam()//加载设置参数
 
     }
 
+    ini.value(QStringLiteral("SettingParam/comboBoxCurrentJson")).toString().trimmed();
     //加载配方目录下的所有Json文件，并恢复上次选中的配方名称
     refreshRecipeCombo();
     const QString currentRecipe = ini.value(QStringLiteral("SettingParam/comboBoxCurrentJson")).toString().trimmed();
+    bool recipeLoaded = false;
     if (!currentRecipe.isEmpty()) {
         const int recipeIndex = ParamUi->comboBoxCurrentJson->findText(currentRecipe);
         if (recipeIndex >= 0) {
             ParamUi->comboBoxCurrentJson->setCurrentIndex(recipeIndex);
-            loadRecipeByName(currentRecipe);
+            recipeLoaded = loadRecipeByName(currentRecipe);
         }
     }
+    if (!recipeLoaded)
+    {
+        // 配方缺失或配方名解析异常时，回退到旧版 ini 中保存的算法参数，
+        // 避免所有参数停留在界面默认值（例如斜线点云帧数为0导致划线失败）
+        auto applyLegacyParam = [&ini](QLineEdit* edit, const char* key)
+        {
+            if (edit == nullptr)
+                return;
+            const QString iniKey = QLatin1String("SettingParam/") + QLatin1String(key);
+            if (ini.contains(iniKey))
+                edit->setText(ini.value(iniKey).toString());
+        };
+        applyLegacyParam(ParamUi->editSinglePointsPiture, "editSinglePointsPiture");
+        applyLegacyParam(ParamUi->editPointStartFramNumSlade, "editPointStartFramNumSlade");
+        applyLegacyParam(ParamUi->editCycleLineAngle, "editCycleLineAngle");
+        applyLegacyParam(ParamUi->editLineSpaceDistance, "editLineSpaceDistance");
+        applyLegacyParam(ParamUi->editEdge, "editEdge");
+        applyLegacyParam(ParamUi->editCheckThreshold, "editCheckThreshold");
+        applyLegacyParam(ParamUi->editCheck_Spot_Num, "editCheck_Spot_Num");
+        applyLegacyParam(ParamUi->editROI, "editROI");
+        applyLegacyParam(ParamUi->editPingHuaData, "editPingHuaData");
+        applyLegacyParam(ParamUi->editROI_2, "editROI_2");
+        applyLegacyParam(ParamUi->editbottom, "editbottom");
+        applyLegacyParam(ParamUi->editDetectedDepthMin, "editDetectedDepthMin");
+        applyLegacyParam(ParamUi->editDetectedDepthMax, "editDetectedDepthMax");
+        applyLegacyParam(ParamUi->editDetectedWidthMin, "editDetectedWidthMin");
+        applyLegacyParam(ParamUi->editDetectedWidthMax, "editDetectedWidthMax");
+        applyLegacyParam(ParamUi->editMaxWidth, "editMaxWidth");
+        applyLegacyParam(ParamUi->editRANSAC, "editRANSAC");
+        applyLegacyParam(ParamUi->editAngle, "editAngle");
+        applyLegacyParam(ParamUi->edit_Depth_A_Coefficient, "edit_Depth_A_Coefficient");
+        applyLegacyParam(ParamUi->edit_Width_A_Coefficient, "edit_Width_A_Coefficient");
+        applyLegacyParam(ParamUi->edit_Depth_B_Coefficient, "edit_Depth_B_Coefficient");
+        applyLegacyParam(ParamUi->edit_Width_B_Coefficient, "edit_Width_B_Coefficient");
+        applyLegacyParam(ParamUi->editCloudShowDis, "editCloudShowDis");
+        applyLegacyParam(ParamUi->editRadius, "editRadius");
+        applyLegacyParam(ParamUi->editTorlance, "editTorlance");
+        applyLegacyParam(ParamUi->editBottomIndex, "editBottomIndex");
+        applyLegacyParam(ParamUi->editLeftShoulderIndex, "editLeftShoulderIndex");
+        applyLegacyParam(ParamUi->editRightShoulderIndex, "editRightShoulderIndex");
+        applyLegacyParam(ParamUi->editSlope, "editSlope");
+    }
+
+    //ParamUi->editSinglePointsPiture->setText(ini.value(QStringLiteral("SettingParam/editSinglePointsPiture")).toString());
+    //ParamUi->editPointStartFramNumSlade->setText(ini.value(QStringLiteral("SettingParam/editPointStartFramNumSlade")).toString());
+    //ParamUi->editCycleLineAngle->setText(ini.value(QStringLiteral("SettingParam/editCycleLineAngle")).toString());
+    //ParamUi->editLineSpaceDistance->setText(ini.value(QStringLiteral("SettingParam/editLineSpaceDistance")).toString());
+
+  
+    //ParamUi->editEdge->setText(ini.value(QStringLiteral("SettingParam/editEdge")).toString());
+    //ParamUi->editCheckThreshold->setText(ini.value(QStringLiteral("SettingParam/editCheckThreshold")).toString());
+    //ParamUi->editCheck_Spot_Num->setText(ini.value(QStringLiteral("SettingParam/editCheck_Spot_Num")).toString());
+    //ParamUi->editROI->setText(ini.value(QStringLiteral("SettingParam/editROI")).toString());
+    //ParamUi->editPingHuaData->setText(ini.value(QStringLiteral("SettingParam/editPingHuaData")).toString());
+    //ParamUi->editROI_2->setText(ini.value(QStringLiteral("SettingParam/editROI_2")).toString());
+    //ParamUi->editbottom->setText(ini.value(QStringLiteral("SettingParam/editbottom")).toString());
+    //ParamUi->editDetectedDepthMin->setText(ini.value(QStringLiteral("SettingParam/editDetectedDepthMin")).toString());
+    //ParamUi->editDetectedDepthMax->setText(ini.value(QStringLiteral("SettingParam/editDetectedDepthMax")).toString());
+    //ParamUi->editDetectedWidthMin->setText(ini.value(QStringLiteral("SettingParam/editDetectedWidthMin")).toString());
+    //ParamUi->editDetectedWidthMax->setText(ini.value(QStringLiteral("SettingParam/editDetectedWidthMax")).toString());
+    //ParamUi->editMaxWidth->setText(ini.value(QStringLiteral("SettingParam/editMaxWidth")).toString());
+    //ParamUi->editRANSAC->setText(ini.value(QStringLiteral("SettingParam/editRANSAC")).toString());
+    //ParamUi->editAngle->setText(ini.value(QStringLiteral("SettingParam/editAngle")).toString()); 
+    //ParamUi->edit_Depth_A_Coefficient->setText(ini.value(QStringLiteral("SettingParam/edit_Depth_A_Coefficient")).toString());
+    //ParamUi->edit_Width_A_Coefficient->setText(ini.value(QStringLiteral("SettingParam/edit_Width_A_Coefficient")).toString());
+    //ParamUi->edit_Depth_B_Coefficient->setText(ini.value(QStringLiteral("SettingParam/edit_Depth_B_Coefficient")).toString());
+    //ParamUi->edit_Width_B_Coefficient->setText(ini.value(QStringLiteral("SettingParam/edit_Width_B_Coefficient")).toString());
+    //ParamUi->editCloudShowDis->setText(ini.value(QStringLiteral("SettingParam/editCloudShowDis")).toString());
+    //ParamUi->editRadius->setText(ini.value(QStringLiteral("SettingParam/editRadius")).toString());//左肩点斜率控制
+    //ParamUi->editTorlance->setText(ini.value(QStringLiteral("SettingParam/editTorlance")).toString());//右肩点斜率控制
+
+    //ParamUi->editBottomIndex->setText(ini.value(QStringLiteral("SettingParam/editBottomIndex")).toString());//右肩点斜率控制
+    //ParamUi->editLeftShoulderIndex->setText(ini.value(QStringLiteral("SettingParam/editLeftShoulderIndex")).toString());//右肩点斜率控制
+    //ParamUi->editRightShoulderIndex->setText(ini.value(QStringLiteral("SettingParam/editRightShoulderIndex")).toString());//右肩点斜率控制
+    //ParamUi->editSlope->setText(ini.value(QStringLiteral("SettingParam/editSlope")).toString());//右肩点斜率控制
+
+    updateLineSpacePercent();
 }
 void PolePieceMeasureWin::iniSettingParam()//加载设置参数
 {  
@@ -1322,9 +1510,9 @@ void PolePieceMeasureWin::iniSettingParam()//加载设置参数
 		InfoHMI.HMI_IP = CommunicateUi->editServerIP->text();//HMI服务器IP
 		InfoHMI.HMI_PORT = CommunicateUi->editServerPort->text();//HMI服务器IP
 
-        InfoPLC.PLC_IP = ParamUi->editPLCIP->text();
-        InfoPLC.PLC_PORT = ParamUi->editPLCPort->text();
-        InfoPLC.PLCConnectState = ParamUi->PLCConnectState->text();
+        InfoPLC.PLC_IP = CommunicateUi->editServerIP_PLC->text();
+        InfoPLC.PLC_PORT = CommunicateUi->editServerPort_PLC->text();
+        InfoPLC.PLCConnectState = CommunicateUi->labelHMIConnectState_PLC->text();
 
         InfoSuanFa.editSinglePointsPiture = ParamUi->editSinglePointsPiture->text();
         InfoSuanFa.editPointStartFramNumSlade = ParamUi->editPointStartFramNumSlade->text();
@@ -1360,116 +1548,122 @@ void PolePieceMeasureWin::iniSettingParam()//加载设置参数
 void PolePieceMeasureWin::destroySettingParam()//保存设置参数
 {
     QSettings ini(iniPath, QSettings::IniFormat); 
-
-    ini.setValue(QStringLiteral("SettingParam/editSinglePointsPiture"), ParamUi->editSinglePointsPiture->text());
-    ini.setValue(QStringLiteral("SettingParam/editPointStartFramNumSlade"), ParamUi->editPointStartFramNumSlade->text());
-    ini.setValue(QStringLiteral("SettingParam/editCycleLineAngle"), ParamUi->editCycleLineAngle->text());
-    ini.setValue(QStringLiteral("SettingParam/editLineSpaceDistance"), ParamUi->editLineSpaceDistance->text());
-
-
-    ini.setValue(QStringLiteral("SettingParam/editOutPath"), ParamUi->editOutPath->text());
-    ini.setValue(QStringLiteral("SettingParam/editOutPath_Result"), ParamUi->editOutPath_Result->text());
-    ini.setValue(QStringLiteral("SettingParam/editCameraIP"), ParamUi->editCameraIP->text());
-    ini.setValue(QStringLiteral("SettingParam/editCameraIP_B"), ParamUi->editCameraIP_B->text());
-    ini.setValue(QStringLiteral("SettingParam/editPLCIP"), ParamUi->editPLCIP->text());
-    ini.setValue(QStringLiteral("SettingParam/editPLCPort"), ParamUi->editPLCPort->text());
-    ini.setValue(QStringLiteral("SettingParam/editEdge"), ParamUi->editEdge->text());
-    ini.setValue(QStringLiteral("SettingParam/editCheckThreshold"), ParamUi->editCheckThreshold->text());
-    ini.setValue(QStringLiteral("SettingParam/editCheck_Spot_Num"), ParamUi->editCheck_Spot_Num->text());
-    ini.setValue(QStringLiteral("SettingParam/editROI"), ParamUi->editROI->text());
-    ini.setValue(QStringLiteral("SettingParam/editPingHuaData"), ParamUi->editPingHuaData->text());
-    ini.setValue(QStringLiteral("SettingParam/editROI_2"), ParamUi->editROI_2->text());
-    ini.setValue(QStringLiteral("SettingParam/editbottom"), ParamUi->editbottom->text());
-    ini.setValue(QStringLiteral("SettingParam/editDetectedDepthMin"), ParamUi->editDetectedDepthMin->text());
-    ini.setValue(QStringLiteral("SettingParam/editDetectedDepthMax"), ParamUi->editDetectedDepthMax->text());
-    ini.setValue(QStringLiteral("SettingParam/editDetectedWidthMin"), ParamUi->editDetectedWidthMin->text());
-    ini.setValue(QStringLiteral("SettingParam/editDetectedWidthMax"), ParamUi->editDetectedWidthMax->text());
-    ini.setValue(QStringLiteral("SettingParam/editMaxWidth"), ParamUi->editMaxWidth->text());
-    ini.setValue(QStringLiteral("SettingParam/editRANSAC"), ParamUi->editRANSAC->text());
-    ini.setValue(QStringLiteral("SettingParam/editAngle"), ParamUi->editAngle->text()); 
-
-    ini.setValue(QStringLiteral("SettingParam/edit_Depth_A_Coefficient"), ParamUi->edit_Depth_A_Coefficient->text()); 
-    ini.setValue(QStringLiteral("SettingParam/edit_Width_A_Coefficient"), ParamUi->edit_Width_A_Coefficient->text()); 
-    ini.setValue(QStringLiteral("SettingParam/edit_Depth_B_Coefficient"), ParamUi->edit_Depth_B_Coefficient->text()); 
-    ini.setValue(QStringLiteral("SettingParam/edit_Width_B_Coefficient"), ParamUi->edit_Width_B_Coefficient->text()); 
-    ini.setValue(QStringLiteral("SettingParam/editCloudShowDis"), ParamUi->editCloudShowDis->text());    
-    ini.setValue(QStringLiteral("SettingParam/editRadius"), ParamUi->editRadius->text());//左肩点斜率
-    ini.setValue(QStringLiteral("SettingParam/editTorlance"), ParamUi->editTorlance->text());//右肩点斜率
-
-    ini.setValue(QStringLiteral("SettingParam/editBottomIndex"), ParamUi->editBottomIndex->text());//最低点索引
-    ini.setValue(QStringLiteral("SettingParam/editLeftShoulderIndex"), ParamUi->editLeftShoulderIndex->text());//左肩点索引：
-    ini.setValue(QStringLiteral("SettingParam/editRightShoulderIndex"), ParamUi->editRightShoulderIndex->text());//右肩点索引：
-    ini.setValue(QStringLiteral("SettingParam/editSlope"), ParamUi->editSlope->text());//遍历肩点数
-
-	//表格数据显示路径
+    //表格数据显示路径
     ini.setValue(QStringLiteral("SettingParam/editPath_A"), DataExcelUi->editPath_A->text());
     ini.setValue(QStringLiteral("SettingParam/editPath_B"), DataExcelUi->editPath_B->text());
     //配方路径及当前配方名称
     ini.setValue(QStringLiteral("SettingParam/editJsonPath"), ParamUi->editJsonPath->text());
     ini.setValue(QStringLiteral("SettingParam/comboBoxCurrentJson"), ParamUi->comboBoxCurrentJson->currentText());
-	//通信界面INI参数设置
+    //通信界面INI参数设置
     ini.setValue(QStringLiteral("SettingParam/editServerIP"), CommunicateUi->editServerIP->text());
-    ini.setValue(QStringLiteral("SettingParam/editServerPort"), CommunicateUi->editServerPort->text());
+    ini.setValue(QStringLiteral("SettingParam/editServerPort"), CommunicateUi->editServerPort->text()); 
 
-    InfoSuanFa.editCycleLineAngle = ParamUi->editCycleLineAngle->text();
-    InfoSuanFa.editLineSpaceDistance = ParamUi->editLineSpaceDistance->text();
+    ini.setValue(QStringLiteral("SettingParam/editCheckLineNum"), ParamUi->editCheckLineNum->text());
+    ini.setValue(QStringLiteral("SettingParam/editPointWidth"), ParamUi->editPointWidth->text());
+    ini.setValue(QStringLiteral("SettingParam/editCameraIP"), ParamUi->editCameraIP->text());
+    ini.setValue(QStringLiteral("SettingParam/editCameraIP_B"), ParamUi->editCameraIP_B->text());
+    ini.setValue(QStringLiteral("SettingParam/editPLCIP"), CommunicateUi->editServerIP_PLC->text());
+    ini.setValue(QStringLiteral("SettingParam/editPLCPort"), CommunicateUi->editServerPort_PLC->text());
 
-    InfoSuanFa.editRadius = ParamUi->editRadius->text();
-    InfoSuanFa.editTorlance = ParamUi->editTorlance->text();
-
-    InfoCamera.Camra_A_IP = ParamUi->editCameraIP->text();
-    InfoCamera.Camra_B_IP = ParamUi->editCameraIP_B->text();
-    InfoCamera.PointOutPath = ParamUi->editOutPath->text();
-    InfoCamera.PointOutPath_B = ParamUi->editOutPath_Result->text();
-    InfoCamera.CameraConnectState_A = QStringLiteral("");
-    InfoCamera.CameraConnectState_B = QStringLiteral("");
-    InfoPLC.PLC_IP = ParamUi->editPLCIP->text();
-    InfoPLC.PLC_PORT = ParamUi->editPLCPort->text();
-    InfoPLC.PLCConnectState = QStringLiteral("");
-    InfoHMI.HMI_IP = CommunicateUi->editServerIP->text();
-    InfoHMI.HMI_PORT = CommunicateUi->editServerPort->text();
-    InfoHMI.HMIConnectState = QStringLiteral("");
-
-    InfoSuanFa.editEdge = ParamUi->editEdge->text();
-    InfoSuanFa.editCheckThreshold = ParamUi->editCheckThreshold->text();
-    InfoSuanFa.editCheck_Spot_Num = ParamUi->editCheck_Spot_Num->text();
-    InfoSuanFa.editRoiPercent = ParamUi->editROI->text();
-    InfoSuanFa.editPingHuaXiShu = ParamUi->editPingHuaData->text();
-    InfoSuanFa.editCentrePoint_A = ParamUi->editROI_2->text();
-    InfoSuanFa.editCentrePoint_B = ParamUi->editROI_2->text();
-    InfoSuanFa.editGaoDuChaThreshold = ParamUi->editbottom->text();
-    InfoSuanFa.editCloudShowDis = ParamUi->editCloudShowDis->text();
-    InfoSuanFa.editDetectedDepthMin = ParamUi->editDetectedDepthMin->text();
-    InfoSuanFa.editDetectedDepthMax = ParamUi->editDetectedDepthMax->text();
-    InfoSuanFa.editDetectedWidthMin = ParamUi->editDetectedWidthMin->text();
-    InfoSuanFa.editDetectedWidthMax = ParamUi->editDetectedWidthMax->text();
-    InfoSuanFa.editMaxWidth = ParamUi->editMaxWidth->text();
-    InfoSuanFa.editRANSAC = ParamUi->editRANSAC->text();
-    InfoSuanFa.editAngle = ParamUi->editAngle->text();
-
-    InfoSuanFa.edit_Depth_A_Coefficient = ParamUi->edit_Depth_A_Coefficient->text();//A面槽深系数
-    InfoSuanFa.edit_Width_A_Coefficient = ParamUi->edit_Width_A_Coefficient->text();//A面槽宽系数
-    InfoSuanFa.edit_Depth_B_Coefficient = ParamUi->edit_Depth_B_Coefficient->text();//B面槽深系数
-    InfoSuanFa.edit_Width_B_Coefficient = ParamUi->edit_Width_B_Coefficient->text();//B面槽宽系数  
-
-    InfoExcel.excel_A_OutPath = DataExcelUi->editPath_A->text();
-    InfoExcel.excel_B_OutPath = DataExcelUi->editPath_B->text();
     if (ui->checkbox_roi->isChecked())
     {
-        ini.setValue(QStringLiteral("SettingParam/checkbox_roi"), 1); 
+        ini.setValue(QStringLiteral("SettingParam/checkbox_roi"), 1);
     }
     else
     {
-        ini.setValue(QStringLiteral("SettingParam/checkbox_roi"), 0); 
+        ini.setValue(QStringLiteral("SettingParam/checkbox_roi"), 0);
     }
     if (ui->checkBox_auto->isChecked())
     {
-        ini.setValue(QStringLiteral("SettingParam/checkBox_auto"), 1); 
+        ini.setValue(QStringLiteral("SettingParam/checkBox_auto"), 1);
     }
     else
     {
-        ini.setValue(QStringLiteral("SettingParam/checkBox_auto"), 0); 
+        ini.setValue(QStringLiteral("SettingParam/checkBox_auto"), 0);
     }
+
+    //ini.setValue(QStringLiteral("SettingParam/editSinglePointsPiture"), ParamUi->editSinglePointsPiture->text());
+    //ini.setValue(QStringLiteral("SettingParam/editPointStartFramNumSlade"), ParamUi->editPointStartFramNumSlade->text());
+    //ini.setValue(QStringLiteral("SettingParam/editCycleLineAngle"), ParamUi->editCycleLineAngle->text());
+    //ini.setValue(QStringLiteral("SettingParam/editLineSpaceDistance"), ParamUi->editLineSpaceDistance->text());
+
+
+    //ini.setValue(QStringLiteral("SettingParam/editOutPath"), ParamUi->editOutPath->text());
+    //ini.setValue(QStringLiteral("SettingParam/editOutPath_Result"), ParamUi->editOutPath_Result->text());
+    //ini.setValue(QStringLiteral("SettingParam/editEdge"), ParamUi->editEdge->text());
+    //ini.setValue(QStringLiteral("SettingParam/editCheckThreshold"), ParamUi->editCheckThreshold->text());
+    //ini.setValue(QStringLiteral("SettingParam/editCheck_Spot_Num"), ParamUi->editCheck_Spot_Num->text());
+    //ini.setValue(QStringLiteral("SettingParam/editROI"), ParamUi->editROI->text());
+    //ini.setValue(QStringLiteral("SettingParam/editPingHuaData"), ParamUi->editPingHuaData->text());
+    //ini.setValue(QStringLiteral("SettingParam/editROI_2"), ParamUi->editROI_2->text());
+    //ini.setValue(QStringLiteral("SettingParam/editbottom"), ParamUi->editbottom->text());
+    //ini.setValue(QStringLiteral("SettingParam/editDetectedDepthMin"), ParamUi->editDetectedDepthMin->text());
+    //ini.setValue(QStringLiteral("SettingParam/editDetectedDepthMax"), ParamUi->editDetectedDepthMax->text());
+    //ini.setValue(QStringLiteral("SettingParam/editDetectedWidthMin"), ParamUi->editDetectedWidthMin->text());
+    //ini.setValue(QStringLiteral("SettingParam/editDetectedWidthMax"), ParamUi->editDetectedWidthMax->text());
+    //ini.setValue(QStringLiteral("SettingParam/editMaxWidth"), ParamUi->editMaxWidth->text());
+    //ini.setValue(QStringLiteral("SettingParam/editRANSAC"), ParamUi->editRANSAC->text());
+    //ini.setValue(QStringLiteral("SettingParam/editAngle"), ParamUi->editAngle->text()); 
+
+    //ini.setValue(QStringLiteral("SettingParam/edit_Depth_A_Coefficient"), ParamUi->edit_Depth_A_Coefficient->text()); 
+    //ini.setValue(QStringLiteral("SettingParam/edit_Width_A_Coefficient"), ParamUi->edit_Width_A_Coefficient->text()); 
+    //ini.setValue(QStringLiteral("SettingParam/edit_Depth_B_Coefficient"), ParamUi->edit_Depth_B_Coefficient->text()); 
+    //ini.setValue(QStringLiteral("SettingParam/edit_Width_B_Coefficient"), ParamUi->edit_Width_B_Coefficient->text()); 
+    //ini.setValue(QStringLiteral("SettingParam/editCloudShowDis"), ParamUi->editCloudShowDis->text());    
+    //ini.setValue(QStringLiteral("SettingParam/editRadius"), ParamUi->editRadius->text());//左肩点斜率
+    //ini.setValue(QStringLiteral("SettingParam/editTorlance"), ParamUi->editTorlance->text());//右肩点斜率
+
+    //ini.setValue(QStringLiteral("SettingParam/editBottomIndex"), ParamUi->editBottomIndex->text());//最低点索引
+    //ini.setValue(QStringLiteral("SettingParam/editLeftShoulderIndex"), ParamUi->editLeftShoulderIndex->text());//左肩点索引：
+    //ini.setValue(QStringLiteral("SettingParam/editRightShoulderIndex"), ParamUi->editRightShoulderIndex->text());//右肩点索引：
+    //ini.setValue(QStringLiteral("SettingParam/editSlope"), ParamUi->editSlope->text());//遍历肩点数
+
+	
+
+    //InfoSuanFa.editCycleLineAngle = ParamUi->editCycleLineAngle->text();
+    //InfoSuanFa.editLineSpaceDistance = ParamUi->editLineSpaceDistance->text();
+
+    //InfoSuanFa.editRadius = ParamUi->editRadius->text();
+    //InfoSuanFa.editTorlance = ParamUi->editTorlance->text();
+
+    //InfoCamera.Camra_A_IP = ParamUi->editCameraIP->text();
+    //InfoCamera.Camra_B_IP = ParamUi->editCameraIP_B->text();
+    //InfoCamera.PointOutPath = ParamUi->editOutPath->text();
+    //InfoCamera.PointOutPath_B = ParamUi->editOutPath_Result->text();
+    //InfoCamera.CameraConnectState_A = QStringLiteral("");
+    //InfoCamera.CameraConnectState_B = QStringLiteral("");
+    //InfoPLC.PLC_IP = ParamUi->editPLCIP->text();
+    //InfoPLC.PLC_PORT = ParamUi->editPLCPort->text();
+    //InfoPLC.PLCConnectState = QStringLiteral("");
+    //InfoHMI.HMI_IP = CommunicateUi->editServerIP->text();
+    //InfoHMI.HMI_PORT = CommunicateUi->editServerPort->text();
+    //InfoHMI.HMIConnectState = QStringLiteral("");
+
+    //InfoSuanFa.editEdge = ParamUi->editEdge->text();
+    //InfoSuanFa.editCheckThreshold = ParamUi->editCheckThreshold->text();
+    //InfoSuanFa.editCheck_Spot_Num = ParamUi->editCheck_Spot_Num->text();
+    //InfoSuanFa.editRoiPercent = ParamUi->editROI->text();
+    //InfoSuanFa.editPingHuaXiShu = ParamUi->editPingHuaData->text();
+    //InfoSuanFa.editCentrePoint_A = ParamUi->editROI_2->text();
+    //InfoSuanFa.editCentrePoint_B = ParamUi->editROI_2->text();
+    //InfoSuanFa.editGaoDuChaThreshold = ParamUi->editbottom->text();
+    //InfoSuanFa.editCloudShowDis = ParamUi->editCloudShowDis->text();
+    //InfoSuanFa.editDetectedDepthMin = ParamUi->editDetectedDepthMin->text();
+    //InfoSuanFa.editDetectedDepthMax = ParamUi->editDetectedDepthMax->text();
+    //InfoSuanFa.editDetectedWidthMin = ParamUi->editDetectedWidthMin->text();
+    //InfoSuanFa.editDetectedWidthMax = ParamUi->editDetectedWidthMax->text();
+    //InfoSuanFa.editMaxWidth = ParamUi->editMaxWidth->text();
+    //InfoSuanFa.editRANSAC = ParamUi->editRANSAC->text();
+    //InfoSuanFa.editAngle = ParamUi->editAngle->text();
+
+    //InfoSuanFa.edit_Depth_A_Coefficient = ParamUi->edit_Depth_A_Coefficient->text();//A面槽深系数
+    //InfoSuanFa.edit_Width_A_Coefficient = ParamUi->edit_Width_A_Coefficient->text();//A面槽宽系数
+    //InfoSuanFa.edit_Depth_B_Coefficient = ParamUi->edit_Depth_B_Coefficient->text();//B面槽深系数
+    //InfoSuanFa.edit_Width_B_Coefficient = ParamUi->edit_Width_B_Coefficient->text();//B面槽宽系数  
+
+    //InfoExcel.excel_A_OutPath = DataExcelUi->editPath_A->text();
+    //InfoExcel.excel_B_OutPath = DataExcelUi->editPath_B->text();
+    
 }
 void PolePieceMeasureWin::on_btnSetting_clicked()//设置
 { 
@@ -1493,8 +1687,6 @@ void PolePieceMeasureWin::on_btnSetting_clicked()//设置
     connect(ParamUi->btnDisConnectCamera, &QPushButton::clicked, this, &PolePieceMeasureWin::onbtnDisConnectCameraClicked, Qt::UniqueConnection); 
     connect(ParamUi->btnConnectCamera_B, &QPushButton::clicked, this, &PolePieceMeasureWin::onbtnConnectCamera_BClicked, Qt::UniqueConnection);
 	connect(ParamUi->btnDisConnectCamera_B, &QPushButton::clicked, this, &PolePieceMeasureWin::onbtnDisConnectCamera_BClicked, Qt::UniqueConnection); 
-	connect(ParamUi->btnConnectPLC, &QPushButton::clicked, this, &PolePieceMeasureWin::onbtnConnectPLCClicked, Qt::UniqueConnection); 
-	connect(ParamUi->btnDisConnectPLC, &QPushButton::clicked, this, &PolePieceMeasureWin::onbtnDisConnectPLCClicked, Qt::UniqueConnection); 
     connect(ParamUi->btnOutPutDirectory, &QPushButton::clicked, this, &PolePieceMeasureWin::onbtnOutPutDirectoryClicked, Qt::UniqueConnection);
     connect(ParamUi->btnOutPutDirectory_Result, &QPushButton::clicked,  this, &PolePieceMeasureWin::onbtnOutPutDirectory_ResultClicked, Qt::UniqueConnection); 
     connect(ParamUi->btnOutPutDirectory_Json, &QPushButton::clicked, this, &PolePieceMeasureWin::on_btnOutPutDirectory_Json_clicked, Qt::UniqueConnection);
